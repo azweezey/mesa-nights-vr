@@ -97,7 +97,7 @@ async function boot() {
   covers = { single, album, bree };
   step('Loading fonts', 10);
   // never block on fonts: if they're slow, the cards just use a fallback font
-  await withTimeout(Promise.all(['400 64px Cinzel', 'italic 400 64px "Playfair Display"', '400 32px Outfit'].map(f => document.fonts.load(f))), 5000, 'fonts').catch(e => console.warn(e));
+  await withTimeout(document.fonts && document.fonts.load ? Promise.all(['400 64px Cinzel', 'italic 400 64px "Playfair Display"', '400 32px Outfit'].map(f => document.fonts.load(f))) : Promise.resolve([]), 5000, 'fonts').catch(e => console.warn(e));
   step('Building the desert', 15);
   await nextFrame();
   const outside = new THREE.Group(); scene.add(outside);

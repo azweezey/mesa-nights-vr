@@ -14,6 +14,13 @@ async function run(stubXR) {
   page.on('pageerror', e => report.errors.push('pageerror: ' + e.message));
   page.on('requestfailed', r => report.failed.push(r.url() + ' ' + r.failure()?.errorText));
   page.on('response', r => { if (r.status() >= 400) report.failed.push(r.status() + ' ' + r.url()); });
+  // STRIP=1: simulate an old Quest Browser that lacks these APIs (the page's polyfills must cover them)
+  if (process.env.STRIP) await page.addInitScript(() => {
+    delete CanvasRenderingContext2D.prototype.roundRect; delete Path2D.prototype.roundRect;
+    delete Array.prototype.at; delete String.prototype.at; delete Array.prototype.findLast; delete Object.hasOwn;
+    delete String.prototype.replaceAll; delete window.structuredClone;
+    window.__stripped = typeof CanvasRenderingContext2D.prototype.roundRect === 'undefined';
+  });
   if (stubXR) await page.addInitScript(() => {
     window.__xrCalls = [];
     Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async m => m === 'immersive-vr', requestSession: (mode, init) => { window.__xrCalls.push({ mode, init }); return new Promise(() => {}); }, addEventListener() {}, removeEventListener() {} } });
@@ -26,6 +33,7 @@ const page = await run(false);
 await page.waitForTimeout(1500);
 await page.screenshot({ path: out + '/desktop.png' });
 report.optStats = await page.evaluate(() => window.__vr.optStats);
+report.compat = await page.evaluate(() => ({ stripped: window.__stripped ?? null, roundRectPolyfilled: !/native code/.test(String(CanvasRenderingContext2D.prototype.roundRect)), path2d: typeof Path2D.prototype.roundRect }));
 const n = await page.evaluate(() => window.__vr.stops.length);
 for (let i = 0; i < n; i++) {
   const s = await page.evaluate(i => window.__vr.still(i), i);
@@ -40,4 +48,4 @@ await xp.waitForTimeout(300);
 report.xr = { buttonLabel: label, calls: await xp.evaluate(() => window.__xrCalls) };
 await browser.close();
 fs.writeFileSync(out + '/verify.json', JSON.stringify(report, null, 2));
-console.log(JSON.stringify({ errors: report.errors, failed: report.failed, warnings: report.warnings.length, xr: report.xr, stops: report.stops, optStats: report.optStats }, null, 1));
+console.log(JSON.stringify({ compat: report.compat, errors: report.errors, failed: report.failed, warnings: report.warnings.length, xr: report.xr, stops: report.stops, optStats: report.optStats }, null, 1));

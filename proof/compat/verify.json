@@ -1,0 +1,163 @@
+{
+  "url": "http://127.0.0.1:4330/mesa-nights-vr/",
+  "errors": [],
+  "warnings": [],
+  "failed": [],
+  "stops": [
+    {
+      "stop": "doors",
+      "p": 0.085,
+      "calls": 58,
+      "triangles": 83297,
+      "points": 700,
+      "lines": 6696,
+      "textures": 24,
+      "geometries": 57
+    },
+    {
+      "stop": "reception",
+      "p": 0.13,
+      "calls": 78,
+      "triangles": 120551,
+      "points": 700,
+      "lines": 0,
+      "textures": 32,
+      "geometries": 89
+    },
+    {
+      "stop": "hall",
+      "p": 0.23,
+      "calls": 34,
+      "triangles": 38818,
+      "points": 700,
+      "lines": 0,
+      "textures": 33,
+      "geometries": 90
+    },
+    {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 95,
+      "triangles": 67988,
+      "points": 700,
+      "lines": 0,
+      "textures": 43,
+      "geometries": 164
+    },
+    {
+      "stop": "booth",
+      "p": 0.42,
+      "calls": 68,
+      "triangles": 139548,
+      "points": 700,
+      "lines": 0,
+      "textures": 55,
+      "geometries": 209
+    },
+    {
+      "stop": "marketing",
+      "p": 0.555,
+      "calls": 104,
+      "triangles": 187300,
+      "points": 700,
+      "lines": 112,
+      "textures": 61,
+      "geometries": 270
+    },
+    {
+      "stop": "stage",
+      "p": 0.8,
+      "calls": 61,
+      "triangles": 357130,
+      "points": 700,
+      "lines": 112,
+      "textures": 62,
+      "geometries": 271
+    },
+    {
+      "stop": "show",
+      "p": 0.87,
+      "calls": 61,
+      "triangles": 418570,
+      "points": 700,
+      "lines": 112,
+      "textures": 63,
+      "geometries": 272
+    },
+    {
+      "stop": "couch",
+      "p": 0.965,
+      "calls": 36,
+      "triangles": 35314,
+      "points": 700,
+      "lines": 0,
+      "textures": 82,
+      "geometries": 293
+    }
+  ],
+  "xr": {
+    "buttonLabel": "ENTER VR",
+    "calls": [
+      {
+        "mode": "immersive-vr",
+        "init": {
+          "optionalFeatures": [
+            "local-floor",
+            "bounded-floor",
+            "layers",
+            "hand-tracking"
+          ]
+        }
+      }
+    ]
+  },
+  "optStats": [
+    {
+      "room": "outside",
+      "meshesBefore": 19,
+      "merged": 17,
+      "drawablesAfter": 5,
+      "dynamic": 0
+    },
+    {
+      "room": "entrance",
+      "meshesBefore": 30,
+      "merged": 22,
+      "drawablesAfter": 16,
+      "dynamic": 2
+    },
+    {
+      "room": "reception",
+      "meshesBefore": 230,
+      "merged": 209,
+      "drawablesAfter": 37,
+      "dynamic": 9
+    },
+    {
+      "room": "hall",
+      "meshesBefore": 894,
+      "merged": 879,
+      "drawablesAfter": 31,
+      "dynamic": 0
+    },
+    {
+      "room": "control",
+      "meshesBefore": 323,
+      "merged": 263,
+      "drawablesAfter": 112,
+      "dynamic": 0
+    },
+    {
+      "room": "booth",
+      "meshesBefore": 0,
+      "merged": 0,
+      "drawablesAfter": 0,
+      "dynamic": 0
+    }
+  ],
+  "compat": {
+    "stripped": true,
+    "roundRectPolyfilled": true,
+    "path2d": "function"
+  }
+}
