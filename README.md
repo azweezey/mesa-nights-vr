@@ -47,7 +47,22 @@ VRButton: `requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'b
 - No audio in v1. Photoreal Joshua/Bree keyframes from the video version are not used.
 
 ## Numbers (headless Chromium, SwiftShader, desktop camera at each stop, per eye)
-See `proof/verify.json` for the latest run. Draw calls stay under ~150 at every stop; triangles peak around 420k at the show stop (the crowd).
+Live-site run, Dec 15 2026 (`proof/live/verify.json`, screenshots in `proof/live/`):
+
+| stop | draw calls | triangles |
+|---|---|---|
+| 1 entrance (doors open) | 58 | 83k |
+| 2 reception | 78 | 121k |
+| 3 hall | 34 | 39k |
+| 4 control room | 95 | 68k |
+| 5 vocal booth | 68 | 140k |
+| 6 marketing (wall open) | 104 | 187k |
+| 7 stage (built) | 61 | 357k |
+| 8 showtime | 61 | 419k |
+| 9 backstage | 36 | 35k |
+
+Plus 700 star points everywhere. Bundle: one 796 KB JS file (214 KB gzipped, three.js included); whole site 5.5 MB
+(models 2.3 MB, textures 2.0 MB, fonts 0.3 MB).
 In the headset three.js renders each eye separately, so the GPU sees roughly 2× the calls.
 
 ## Build / verify
