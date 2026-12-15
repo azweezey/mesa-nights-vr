@@ -82,3 +82,14 @@ People: Quaternius (CC0). Fonts: Cinzel, Playfair Display, Outfit (SIL OFL). Ori
 ## Status / what's next
 - Only checked in a headless browser so far. **Not yet tried in the headset**: comfort, readability of the cards, frame rate, controller and hand input are unverified until Josh tries it.
 - Next: tune card size / button height from Josh's feedback; per-stop lighting polish; optional ambient audio from Josh's own Mesa Nights tracks; a "tap to open in Spotify" exit at the last stop.
+
+## Loading on the headset (Dec 15 2026 fix)
+Josh's first try on the Quest 2 sat on the plain "Loading…" text, so the app script never got to its first loader update.
+What changed:
+- **On-screen boot guard** (inline classic script in index.html, runs before the app): any script error, failed file or unhandled promise rejection is written into the loader with message, stack, file:line, last step, browser UA and WebGL info. If nothing finishes in 15 s, the loader says whether the app script ever started.
+- **Build target** lowered to es2020 / chrome100 (was es2022). Module preload polyfill off.
+- **No img.decode()**: cover images load with onload/onerror and a 15 s timeout. Font loading is capped at 5 s and never blocks.
+- **Lazy rooms**: only the rooms needed for stop 1 build before the scene appears (with a % loader); the rest build one at a time in the background. Changing stops waits behind the fade if that stop isn't built yet.
+- WebGL context loss shows a message instead of freezing.
+- Time to interactive, 6x CPU throttle + Quest UA (headless, scripts/quest-timing.mjs): 10.0 s before → 3.2–5.2 s after. All rooms done at 12–19 s.
+- scripts/guard-test.mjs proves the guard: a blocked app script and a broken one both show readable errors.
