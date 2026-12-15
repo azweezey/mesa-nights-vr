@@ -76,8 +76,8 @@ export function optimizeRoom(root: THREE.Object3D, update?: (p: number, t: numbe
   const all: THREE.Object3D[] = []; root.traverse(n => { if (n !== root) all.push(n); });
   const snapM = all.map(n => n.matrix.clone()), snapV = all.map(n => n.visible);
   const animated = new Set<THREE.Object3D>();
-  if (update) for (let i = 0; i <= 120; i++) {
-    update(i / 120, i * 0.37, 0.016); root.updateMatrixWorld(true);
+  if (update) for (let i = 0; i <= 60; i++) {
+    update(i / 60, i * 0.37, 0.016); root.updateMatrixWorld(true);
     all.forEach((n, k) => { if (!animated.has(n) && (!n.matrix.equals(snapM[k]) || n.visible !== snapV[k])) animated.add(n); });
   }
   // restore the build-time state before baking (the per-frame update sets the real values again)

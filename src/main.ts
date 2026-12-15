@@ -14,11 +14,32 @@ import { makeCard, makeButton, type Button } from './ui';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (id: string) => document.getElementById(id)!;
-const loadImage = (src: string) => { const img = new Image(); img.decoding = 'async'; img.src = src; return img.decode().then(() => img); };
+type BootWin = { __booted?: boolean; __bootStep?: string; __showError?: (t: string, d?: string) => void; __allRoomsBuilt?: boolean; __timing?: Record<string, number> };
+const W = window as unknown as BootWin;
+W.__booted = true; W.__timing = {};
+const T0 = performance.now();
+/** Loader text + percent; also remembered as the last step for the on-screen error report. */
+function step(msg: string, pct?: number) {
+  W.__bootStep = msg; W.__timing![msg] = Math.round(performance.now() - T0);
+  const el = document.getElementById('status'); if (!el || el.classList.contains('error') || document.body.classList.contains('ready')) return;
+  el.textContent = msg; if (pct !== undefined) { const s = document.createElement('span'); s.className = 'pct'; s.textContent = Math.round(pct) + '%'; el.append(s); }
+}
+function showError(title: string, err?: unknown) {
+  const e = err as { message?: string; stack?: string; type?: string; target?: { src?: string } } | undefined;
+  const detail = e ? (e.stack || e.message || (e.target?.src ? 'failed: ' + e.target.src : '') || e.type || String(e)) : '';
+  if (W.__showError) W.__showError(title, detail); else { const el = $('status'); el.classList.add('error'); el.textContent = title + ' ' + detail; }
+  console.error(title, err);
+}
+step('Starting the app', 2);
+const withTimeout = <T>(pr: Promise<T>, ms: number, what: string) => new Promise<T>((res, rej) => { const t = setTimeout(() => rej(new Error('Timed out after ' + ms / 1000 + ' s: ' + what)), ms); pr.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
+// onload instead of img.decode(): decode() is the kind of call that can stall on mobile browsers.
+const loadImage = (src: string) => withTimeout(new Promise<HTMLImageElement>((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error('Could not load image ' + src)); img.src = src; }), 15000, src);
+const nextFrame = () => new Promise<void>(res => setTimeout(res, 16));
 type Update = (p: number, t: number, dt: number) => void;
 
 // ---------- renderer / scene ----------
 const canvas = $('scene') as HTMLCanvasElement;
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); showError('The 3D view crashed (WebGL context lost).', new Error('Usually the headset ran out of graphics memory. Reload the page.')); });
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
@@ -48,23 +69,43 @@ const roomGroups: THREE.Group[] = [];
 const roomUpdates: (Update | undefined)[] = [];
 const optStats: (OptStats & { room: string })[] = [];
 
-async function buildAll(onStep: (k: number, n: number) => void) {
+let covers: Ctx['covers'] | null = null;
+const roomJobs: (Promise<void> | undefined)[] = [];
+/** Build one room (memoized), optimize it, and show it if the current stop needs it. Rooms build lazily, one at a time. */
+let chain: Promise<void> = Promise.resolve();
+function buildRoom(i: number): Promise<void> {
+  const existing = roomJobs[i]; if (existing) return existing;
+  const job = chain.then(async () => {
+    const g = new THREE.Group(); g.name = ROOMS[i].zone.name; g.visible = false;
+    const ctx: Ctx = { scene: g as unknown as THREE.Scene, renderer, mobile: true, covers: covers! };
+    const r = await ROOMS[i].build(ctx);
+    await nextFrame();
+    optStats.push({ room: ROOMS[i].zone.name, ...optimizeRoom(g, r.update, { dropGodRays: ROOMS[i].zone.name === 'venue' }) });
+    scene.add(g); roomGroups[i] = g; roomUpdates[i] = r.update;
+    g.visible = started && VISIBLE[STOPS[stop].id].includes(i);
+    await nextFrame();
+  });
+  roomJobs[i] = job; chain = job.catch(() => {}); return job;
+}
+const ensureRooms = (i: number) => Promise.all(VISIBLE[STOPS[i].id].map(buildRoom));
+let started = false;
+
+async function boot() {
   setMobileAssets(false); // 1k diffuse textures (the only size shipped)
+  step('Loading cover art', 5);
   const [single, album, bree] = await Promise.all(['img/single_cover_512.jpg', 'img/album_release_512.jpg', 'img/bree_512.jpg'].map(s => loadImage(BASE + s)));
-  await Promise.all(['400 64px Cinzel', 'italic 400 64px "Playfair Display"', '400 32px Outfit'].map(f => document.fonts.load(f)));
+  covers = { single, album, bree };
+  step('Loading fonts', 10);
+  // never block on fonts: if they're slow, the cards just use a fallback font
+  await withTimeout(Promise.all(['400 64px Cinzel', 'italic 400 64px "Playfair Display"', '400 32px Outfit'].map(f => document.fonts.load(f))), 5000, 'fonts').catch(e => console.warn(e));
+  step('Building the desert', 15);
+  await nextFrame();
   const outside = new THREE.Group(); scene.add(outside);
   buildOutside(outside as unknown as THREE.Scene, true);
   optStats.push({ room: 'outside', ...optimizeRoom(outside) });
-  for (let i = 0; i < ROOMS.length; i++) {
-    onStep(i, ROOMS.length);
-    const g = new THREE.Group(); g.name = ROOMS[i].zone.name; scene.add(g);
-    const ctx: Ctx = { scene: g as unknown as THREE.Scene, renderer, mobile: true, covers: { single, album, bree } };
-    const r = await ROOMS[i].build(ctx);
-    optStats.push({ room: ROOMS[i].zone.name, ...optimizeRoom(g, r.update, { dropGodRays: ROOMS[i].zone.name === 'venue' }) });
-    roomGroups.push(g); roomUpdates.push(r.update);
-    await new Promise(res => setTimeout(res, 0));
-  }
-  onStep(ROOMS.length, ROOMS.length);
+  const first = VISIBLE[STOPS[0].id];
+  for (let k = 0; k < first.length; k++) { step('Building the label · ' + ROOMS[first[k]].zone.name, 20 + (k / first.length) * 70); await buildRoom(first[k]); }
+  step('Almost ready', 95);
 }
 
 // ---------- in-world UI (rides on the rig) ----------
@@ -112,15 +153,15 @@ function rampP() {
 let pAtArrival = 0;
 
 /** Brief fade to black around any teleport. */
-async function withFade(fn: () => void) {
+async function withFade(fn: () => void | Promise<void>) {
   const m = fade.material as THREE.MeshBasicMaterial; fade.visible = true;
   const tween = (a: number, b: number, ms: number) => new Promise<void>(res => { const t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); m.opacity = a + (b - a) * k; if (k < 1) setTimeout(step, 8); else res(); }; step(); });
-  await tween(0, 1, 140); fn(); await tween(1, 0, 200); fade.visible = false;
+  await tween(0, 1, 140); await fn(); await tween(1, 0, 200); fade.visible = false;
 }
 function go(i: number) {
   if (busy || i < 0 || i >= STOPS.length || i === stop) return;
   busy = true; pAtArrival = p;
-  withFade(() => placeAt(i)).finally(() => (busy = false));
+  withFade(async () => { await ensureRooms(i); placeAt(i); }).catch(e => showError('Could not build that stop.', e)).finally(() => (busy = false));
 }
 function teleportTo(target: THREE.Vector3) {
   if (busy) return; busy = true;
@@ -224,20 +265,24 @@ function frame(time?: number) {
 }
 
 // ---------- boot ----------
-const status = $('status');
-buildAll((k, n) => { status.textContent = k < n ? 'Building the label · room ' + (k + 1) + ' of ' + n : ''; })
+boot()
   .then(() => {
     makeCards();
+    started = true;
     placeAt(0);
     document.body.classList.add('ready');
     const vrBtn = VRButton.createButton(renderer, { optionalFeatures: ['hand-tracking'] });
     vrBtn.id = 'vrbutton'; document.body.appendChild(vrBtn);
     renderer.setAnimationLoop(frame);
+    W.__timing!['interactive'] = Math.round(performance.now() - T0);
+    // the rest of the label builds in the background, one room per idle slot
+    (async () => { for (let i = 0; i < ROOMS.length; i++) { await new Promise(res => setTimeout(res, 120)); await buildRoom(i); } W.__allRoomsBuilt = true; W.__timing!['allRooms'] = Math.round(performance.now() - T0); })()
+      .catch(e => showError('Could not build a room.', e));
     (window as unknown as { __vr: object }).__vr = {
       stops: STOPS.map(s => s.id), optStats,
       /** QA: jump to stop i with its arrival animation finished, draw one frame, and report render stats. */
-      still(i: number, settle = 30) {
-        renderer.setAnimationLoop(null); placeAt(i); clockT += settle; p = rampP();
+      async still(i: number, settle = 30) {
+        await ensureRooms(i); renderer.setAnimationLoop(null); placeAt(i); clockT += settle; p = rampP();
         roomGroups.forEach((g, k) => { if (g.visible) roomUpdates[k]?.(p, clockT, 0.016); }); syncMaterials();
         renderer.render(scene, camera);
         const r = renderer.info.render; return { stop: STOPS[i].id, p: +p.toFixed(3), calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
@@ -250,5 +295,5 @@ buildAll((k, n) => { status.textContent = k < n ? 'Building the label · room ' 
       resume() { renderer.setAnimationLoop(frame); },
     };
   })
-  .catch(err => { status.textContent = 'Could not load the scene: ' + (err?.message ?? (err?.target?.src || err?.type || err)); console.error(err); });
+  .catch(err => showError('Could not load the scene.', err));
 void v;

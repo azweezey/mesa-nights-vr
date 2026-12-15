@@ -27,12 +27,12 @@
     {
       "stop": "hall",
       "p": 0.23,
-      "calls": 147,
-      "triangles": 124880,
+      "calls": 34,
+      "triangles": 38818,
       "points": 700,
       "lines": 0,
-      "textures": 47,
-      "geometries": 188
+      "textures": 33,
+      "geometries": 90
     },
     {
       "stop": "studio",
@@ -41,8 +41,8 @@
       "triangles": 67988,
       "points": 700,
       "lines": 0,
-      "textures": 48,
-      "geometries": 189
+      "textures": 43,
+      "geometries": 164
     },
     {
       "stop": "booth",
@@ -51,8 +51,8 @@
       "triangles": 139548,
       "points": 700,
       "lines": 0,
-      "textures": 56,
-      "geometries": 211
+      "textures": 55,
+      "geometries": 209
     },
     {
       "stop": "marketing",
@@ -61,8 +61,8 @@
       "triangles": 187300,
       "points": 700,
       "lines": 112,
-      "textures": 62,
-      "geometries": 272
+      "textures": 61,
+      "geometries": 270
     },
     {
       "stop": "stage",
@@ -71,8 +71,8 @@
       "triangles": 357130,
       "points": 700,
       "lines": 112,
-      "textures": 63,
-      "geometries": 273
+      "textures": 62,
+      "geometries": 271
     },
     {
       "stop": "show",
@@ -81,8 +81,8 @@
       "triangles": 418570,
       "points": 700,
       "lines": 112,
-      "textures": 64,
-      "geometries": 274
+      "textures": 63,
+      "geometries": 272
     },
     {
       "stop": "couch",
@@ -91,8 +91,8 @@
       "triangles": 35314,
       "points": 700,
       "lines": 0,
-      "textures": 83,
-      "geometries": 295
+      "textures": 82,
+      "geometries": 293
     }
   ],
   "xr": {
@@ -153,27 +153,6 @@
       "merged": 0,
       "drawablesAfter": 0,
       "dynamic": 0
-    },
-    {
-      "room": "marketing",
-      "meshesBefore": 48,
-      "merged": 31,
-      "drawablesAfter": 26,
-      "dynamic": 2
-    },
-    {
-      "room": "venue",
-      "meshesBefore": 199,
-      "merged": 147,
-      "drawablesAfter": 74,
-      "dynamic": 16
-    },
-    {
-      "room": "green",
-      "meshesBefore": 734,
-      "merged": 705,
-      "drawablesAfter": 42,
-      "dynamic": 31
     }
   ]
 }

@@ -16,3 +16,5 @@ body.ready .status { display: none; }
 .fine a { color: var(--gold); }
 #vrbutton { font-family: Cinzel, serif !important; letter-spacing: .1em; background: var(--gold) !important; color: var(--night) !important; border: 0 !important; opacity: 1 !important; font-weight: 700; bottom: 136px !important; }
 body:not(.ready) .stops, body:not(.ready) .hint { visibility: hidden; }
+.status.error { display: block !important; place-items: unset; white-space: pre-wrap; text-align: left; font-family: Outfit, system-ui, sans-serif; letter-spacing: 0; font-size: 15px; color: #f5f0e8; background: rgba(5,8,20,.94); padding: 28px; overflow: auto; pointer-events: auto; z-index: 50; }
+.status .pct { display: block; margin-top: 10px; font-size: 13px; opacity: .8; }

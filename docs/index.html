@@ -7,8 +7,39 @@
   <meta name="description" content="Walk through the Mesa Nights Productions label in VR on Meta Quest: reception, the hall of records, the studio, the stage, and backstage." />
   <link rel="icon" href="img/favicon.png" />
   <link rel="stylesheet" href="fonts/fonts.css" />
-  <script type="module" crossorigin src="/mesa-nights-vr/assets/index-DYd4U5lS.js"></script>
-  <link rel="stylesheet" crossorigin href="/mesa-nights-vr/assets/index-C16LasEA.css">
+  <script>
+  // Boot guard (classic script, runs before the app module): any load error, or no progress after 15 s, is written on screen.
+  (function () {
+    var t0 = Date.now();
+    window.__bootStep = 'page loaded, waiting for the app script';
+    function box() { var el = document.getElementById('status'); if (el) { el.classList.add('error'); } return el; }
+    function info() {
+      var gl = 'n/a';
+      try { var c = document.createElement('canvas'); var g = c.getContext('webgl2'); gl = g ? 'WebGL2, max texture ' + g.getParameter(g.MAX_TEXTURE_SIZE) : 'no WebGL2'; } catch (e) { gl = 'WebGL error ' + e; }
+      return '\n\n' + navigator.userAgent + '\n' + gl + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s';
+    }
+    window.__showError = function (title, detail) {
+      var el = box(); if (!el) return;
+      document.body.classList.remove('ready');
+      el.textContent = title + '\n' + (detail || '') + '\nLast step: ' + window.__bootStep + info();
+    };
+    window.addEventListener('error', function (e) {
+      if (e && e.target && e.target !== window && (e.target.src || e.target.href)) { window.__showError('Could not load a file', e.target.src || e.target.href); return; }
+      window.__showError('Error: ' + (e.message || e), ((e.error && e.error.stack) || '') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '') + ':' + (e.colno || ''));
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason; window.__showError('Error: ' + ((r && r.message) || r), (r && r.stack) || '');
+    });
+    setTimeout(function () {
+      if (document.body.classList.contains('ready') || document.getElementById('status').classList.contains('error')) return;
+      if (!window.__booted) window.__showError('Still loading after 15 s: the app script never started.', 'The browser may not support the script, or it failed to download. Try reloading.');
+      else window.__showError('Still loading after 15 s (it may just be slow; it keeps going).', '');
+      window.__stillLoading = true;
+    }, 15000);
+  })();
+  </script>
+  <script type="module" crossorigin src="/mesa-nights-vr/assets/index-BIHjhnUk.js"></script>
+  <link rel="stylesheet" crossorigin href="/mesa-nights-vr/assets/index-DPROYz46.css">
 </head>
 <body>
   <canvas id="scene" aria-label="3D walk-through of the Mesa Nights label"></canvas>
