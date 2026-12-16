@@ -19,10 +19,11 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
   const N = SONG.stems.length;
 
   // ================= mixer (control room) =================
-  const C = N + 2; // stems, DRUM TAKE, MASTER
+  const C = N + 3; // stems, DRUM TAKE, LAB, MASTER
   const mixer = new Panel(1024, 640, 1.0, 2 * C + 2, drawMixer);
-  const stripAt = (k: number) => (k < N ? eng.strips[k] : k === N ? eng.take : null);
-  const hasDrumTake = () => !!eng.take?.buf;
+  const stripAt = (k: number) => (k < N ? eng.strips[k] : k === N ? eng.take : k === N + 1 ? eng.lab : null);
+  const hasDrumTake = () => !!eng.take?.buf, labOn = () => eng.labActive;
+  const stripEnabled = (k: number) => (k === N ? hasDrumTake() : k === N + 1 ? labOn() : true);
   const FT = 305, FB = 575; // fader travel in canvas px
   const sw = 960 / C;
   const scrub: Ctl = { id: 'scrub', kind: 'hbar', x: 590, y: 98, w: 400, h: 52, enabled: () => eng.loadState === 'ready', onDrag: v => eng.seek(v * eng.duration) };
@@ -34,7 +35,7 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
     scrub);
   const faderV = (py: number) => THREE.MathUtils.clamp((FB - py) / (FB - FT), 0, 1);
   for (let k = 0; k < C; k++) {
-    const x = 32 + k * sw, isM = k === C - 1; const s = () => stripAt(k)!; const en = k === N ? hasDrumTake : undefined;
+    const x = 32 + k * sw, isM = k === C - 1; const s = () => stripAt(k)!; const en = k === N || k === N + 1 ? () => stripEnabled(k) : undefined;
     if (!isM) {
       const bw = (sw - 30) / 2;
       mixer.ctls.push({ id: 'mute' + k, kind: 'button', x: x + 10, y: 238, w: bw, h: 46, enabled: en, onPress: () => { eng.ensureCtx(); s().mute = !s().mute; eng.applyGains(); eng.changed(); } });
@@ -52,15 +53,15 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
     txt(g, st, 34, 180, '400 24px Outfit', eng.loadState === 'error' ? RED : 'rgba(245,240,232,0.85)');
     txt(g, clock(eng.position()) + ' / ' + clock(eng.duration), 990, 180, '400 24px Outfit', CREAM, 'right');
     for (let k = 0; k < C; k++) {
-      const x = 32 + k * sw, isM = k === C - 1, s = stripAt(k)!, off = k === N && !hasDrumTake();
+      const x = 32 + k * sw, isM = k === C - 1, s = stripAt(k)!, off = !isM && !stripEnabled(k);
       g.globalAlpha = off ? 0.3 : 1;
       if (k > 0) { g.fillStyle = 'rgba(245,197,107,0.18)'; g.fillRect(x, 205, 2, 410); }
-      txt(g, isM ? 'MASTER' : s.def.label, x + sw / 2, 218, (sw < 130 ? '400 18px' : '400 22px') + ' Cinzel', isM ? GOLD : s.def.color, 'center');
+      txt(g, isM ? 'MASTER' : s.def.label, x + sw / 2, 218, (sw < 115 ? '400 15px' : sw < 130 ? '400 18px' : '400 22px') + ' Cinzel', isM ? GOLD : s.def.color, 'center');
       if (!isM) { button(p, c('mute' + k), 'M', { on: s.mute, color: RED }); button(p, c('solo' + k), 'S', { on: s.solo, color: GOLD }); }
       const tx = x + sw * 0.36; g.fillStyle = '#000'; rr(g, tx - 6, FT, 12, FB - FT, 6); g.fill();
       g.fillStyle = 'rgba(245,240,232,0.3)'; for (let t = 0; t <= 10; t++) g.fillRect(tx - 22, FT + (FB - FT) * t / 10, 8, 2);
       const mx = x + sw * 0.68; g.fillStyle = '#000'; rr(g, mx, FT, 24, FB - FT, 4); g.fill();
-      const v = isM ? eng.masterFader : s.fader; txt(g, off ? 'no take' : Math.round(v * 100) + '%', tx, 604, '400 20px Outfit', p.hover === 'fader' + k ? GOLD : CREAM, 'center');
+      const v = isM ? eng.masterFader : s.fader; txt(g, off ? (k === N ? 'no take' : 'off') : Math.round(v * 100) + '%', tx, 604, '400 20px Outfit', p.hover === 'fader' + k ? GOLD : CREAM, 'center');
       g.globalAlpha = 1;
     }
   }
@@ -213,6 +214,7 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
     engine: eng, recorder: rec, booth, panels, mixer, boothPanel: bp, setStop, openMic,
     resume: () => eng.resume(),
     addPanel(p: Panel) { panels.push(p); },
+    removePanel(p: Panel) { const i = panels.indexOf(p); if (i >= 2) panels.splice(i, 1); for (const k of [...press.keys()]) if (press.get(k)!.panel === p) press.delete(k); },
     /** Nearest panel hit for a ray, or null (used to keep the teleport arc off the panels). */
     pick(rc: THREE.Raycaster) { let best: { distance: number; panel: Panel; ctl: Ctl | null } | null = null; for (const p of panels) { const h = p.pick(rc); if (h && (!best || h.distance < best.distance)) best = { distance: h.distance, panel: p, ctl: h.ctl }; } return best; },
     beginHover() { hoverIds = []; },

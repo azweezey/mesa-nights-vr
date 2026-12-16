@@ -14,7 +14,7 @@ export class Engine {
   strips: Strip[] = [];
   master!: GainNode; masterAn!: AnalyserNode; masterFader = 0.85; masterLevel = 0;
   loadState: 'idle' | 'loading' | 'ready' | 'error' = 'idle'; loadPct = 0; loadError = '';
-  duration = 0; playing = false; offset = 0; private startCtx = 0; vocalsOff = false;
+  duration = 0; playing = false; offset = 0; startCtx = 0; vocalsOff = false;
   private job: Promise<void> | null = null; private listeners: Listener[] = [];
   onChange(fn: Listener) { this.listeners.push(fn); }
   changed() { for (const f of this.listeners) f(); }
@@ -27,13 +27,19 @@ export class Engine {
     this.master.connect(this.masterAn); this.masterAn.connect(ctx.destination);
     this.strips = SONG.stems.map(def => { const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 2048; gain.connect(an); an.connect(this.master); return { def, buf: null, gain, an, fader: 0.8, mute: false, solo: false, level: 0, src: null }; });
     { const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 2048; gain.connect(an); an.connect(this.master); this.take = { def: { id: 'drumtake', label: 'DRUM TAKE', file: '', color: '#ff5fa2' }, buf: null, gain, an, fader: 0.8, mute: false, solo: false, level: 0, src: null }; }
+    { const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 2048; gain.connect(an); an.connect(this.master); this.lab = { def: { id: 'lab', label: 'LAB', file: '', color: '#6fd3ff' }, buf: null, gain, an, fader: 0.8, mute: false, solo: false, level: 0, src: null }; }
     this.applyGains(); return ctx;
   }
   /** Recorded drum take, placed at song time 'offset'; plays with the stems and has its own mixer strip. */
   take: Strip | null = null; takeOffset = 0; takeOff = false;
+  /** Music Lab output (all lab tools + lab take playback feed lab.gain). Inactive (greyed) while no lab tool is on. */
+  lab: Strip | null = null; labActive = false;
+  setLabActive(v: boolean) { if (this.labActive === v) return; this.labActive = v; this.applyGains(); this.changed(); }
   setTake(buf: AudioBuffer | null, offset: number) { this.ensureCtx(); this.take!.buf = buf; this.takeOffset = offset; this.applyGains(); this.changed(); }
   setTakeOff(v: boolean) { this.takeOff = v; this.applyGains(); }
-  private all(): Strip[] { return this.take ? [...this.strips, this.take] : this.strips; }
+  private all(): Strip[] { const a = [...this.strips]; if (this.take) a.push(this.take); if (this.lab) a.push(this.lab); return a; }
+  /** A strip that currently has something to play (stems always; DRUM TAKE once recorded; LAB while a lab tool is on). */
+  active(s: Strip) { return s === this.take ? !!s.buf && !this.takeOff : s === this.lab ? this.labActive : true; }
   /** Audio may only start after a user gesture (a click, a trigger pull, Enter VR). */
   resume() { const c = this.ensureCtx(); if (c.state === 'suspended') c.resume().catch(() => {}); }
 
@@ -58,8 +64,8 @@ export class Engine {
   }
 
   applyGains() {
-    if (!this.ctx) return; const t = this.ctx.currentTime, anySolo = this.all().some(s => s.solo && (s !== this.take || !!s.buf));
-    for (const s of this.all()) { const on = !s.mute && (!anySolo || s.solo) && !(this.vocalsOff && s.def.vocal) && !(s === this.take && (this.takeOff || !s.buf)); s.gain.gain.setTargetAtTime(on ? s.fader * s.fader : 0, t, 0.015); }
+    if (!this.ctx) return; const t = this.ctx.currentTime, anySolo = this.all().some(s => s.solo && this.active(s));
+    for (const s of this.all()) { const on = !s.mute && (!anySolo || s.solo) && !(this.vocalsOff && s.def.vocal) && this.active(s); s.gain.gain.setTargetAtTime(on ? s.fader * s.fader : 0, t, 0.015); }
     this.master.gain.setTargetAtTime(this.masterFader * this.masterFader, t, 0.015);
   }
   position() { return this.playing && this.ctx ? Math.min(this.duration, this.offset + Math.max(0, this.ctx.currentTime - this.startCtx)) : this.offset; }

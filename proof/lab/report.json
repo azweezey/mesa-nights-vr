@@ -1,0 +1,352 @@
+{
+  "url": "http://127.0.0.1:4330/mesa-nights-vr/",
+  "errors": [],
+  "failed": [],
+  "checks": {
+    "quest APIs deleted + polyfilled": {
+      "pass": true
+    },
+    "by default only the mixer + wall are out: every tool off, drum kit not loaded, no tool chunks fetched": {
+      "pass": true,
+      "detail": {
+        "kit": null,
+        "tools": {
+          "songmaker": "off",
+          "rhythm": "off",
+          "chords": "off",
+          "spectrogram": "off",
+          "drums": "off",
+          "guitar": "off",
+          "dj": "off"
+        },
+        "chunks": []
+      }
+    },
+    "mixer LAB strip inactive while no lab tool is on": {
+      "pass": true
+    },
+    "SONG MAKER switch (mouse ray) turns it on and fetches its chunk on demand": {
+      "pass": true,
+      "detail": [
+        "songmaker",
+        "grid",
+        "common",
+        "drumvoices"
+      ]
+    },
+    "mixer LAB strip becomes active": {
+      "pass": true
+    },
+    "tapping a song-maker cell toggles it": {
+      "pass": true
+    },
+    "wall PLAY runs the transport; song maker notes reach the LAB analyser": {
+      "pass": true,
+      "detail": {
+        "smPeak": 0.133,
+        "smStats": {
+          "events": 22,
+          "notes": 13,
+          "lastStep": 21,
+          "lastTime": 9.972117263843648
+        }
+      }
+    },
+    "RHYTHM: BEAT 1 preset fills the grid and plays": {
+      "pass": true
+    },
+    "transport follows the song: every step lands on the song 16th-note grid (after a seek too)": {
+      "pass": true,
+      "detail": {
+        "n": 16,
+        "maxErrMs": 0,
+        "gapsAll1": true,
+        "stepsMatchTime": true,
+        "lastStep": 527,
+        "songStepNow": 526
+      }
+    },
+    "CHORDS: chord + STRUM buttons work, notes reach the LAB analyser": {
+      "pass": true,
+      "detail": {
+        "chPeak": 0.253,
+        "stats": {
+          "events": 21,
+          "notes": 29,
+          "chord": 3
+        },
+        "names": [
+          "i Dm",
+          "III F",
+          "iv Gm",
+          "v Am",
+          "VI Bb",
+          "VII C"
+        ]
+      }
+    },
+    "SPECTROGRAM scrolls with energy from the master output": {
+      "pass": true,
+      "detail": {
+        "columns": 18,
+        "lastColumnEnergy": 0.3473039215686273
+      }
+    },
+    "GUITAR and DJ DECKS are greyed \"coming soon\" (switch does nothing)": {
+      "pass": true
+    },
+    "switching a tool off frees its geometries + textures (renderer.info.memory back to baseline)": {
+      "pass": true,
+      "detail": {
+        "songmaker": {
+          "base": [
+            170,
+            45
+          ],
+          "on": [
+            172,
+            46,
+            59
+          ],
+          "off": [
+            170,
+            45
+          ]
+        },
+        "rhythm": {
+          "base": [
+            170,
+            45
+          ],
+          "on": [
+            172,
+            46,
+            47
+          ],
+          "off": [
+            170,
+            45
+          ]
+        },
+        "chords": {
+          "base": [
+            170,
+            45
+          ],
+          "on": [
+            171,
+            46,
+            72
+          ],
+          "off": [
+            170,
+            45
+          ]
+        },
+        "spectrogram": {
+          "base": [
+            170,
+            45
+          ],
+          "on": [
+            172,
+            47,
+            45
+          ],
+          "off": [
+            170,
+            45
+          ]
+        },
+        "drums": {
+          "base": [
+            195,
+            50
+          ],
+          "on": [
+            202,
+            51,
+            77
+          ],
+          "off": [
+            195,
+            50
+          ]
+        }
+      }
+    },
+    "drum kit switch loads and unloads the kit (separate chunk)": {
+      "pass": true
+    },
+    "count-in, then the lab take records (non-silent, length = record time)": {
+      "pass": true,
+      "detail": {
+        "secs": 6.37,
+        "peak": 0.781,
+        "firstOnsetSongTime": 0.0007,
+        "gridErrMs": 0.71,
+        "expected": 6.12
+      }
+    },
+    "first hit in the take sits on the song 16th-note grid (within 15 ms)": {
+      "pass": true,
+      "detail": {
+        "secs": 6.37,
+        "peak": 0.781,
+        "firstOnsetSongTime": 0.0007,
+        "gridErrMs": 0.71
+      }
+    },
+    "PLAY TAKE plays the lab take (LAB meter moves, live tools paused)": {
+      "pass": true,
+      "detail": {
+        "tpk": 0.487,
+        "liveEvents": 0
+      }
+    },
+    "SAVE LAB WAV: valid 16-bit 48 kHz stereo, ..._lab_takeN.wav": {
+      "pass": true,
+      "detail": {
+        "name": "mesa-nights_barbie-is-a-bitch_lab_take1.wav",
+        "riff": "RIFF",
+        "wave": "WAVE",
+        "ch": 2,
+        "rate": 48000,
+        "bits": 16,
+        "secs": 6.37
+      }
+    }
+  },
+  "chunks": [
+    "songmaker",
+    "grid",
+    "common",
+    "drumvoices",
+    "rhythm",
+    "chords",
+    "spectrogram",
+    "drums"
+  ],
+  "perf": {
+    "idle": {
+      "forward": {
+        "calls": 100,
+        "triangles": 68058,
+        "geometries": 170,
+        "textures": 45
+      },
+      "wall": {
+        "calls": 54,
+        "triangles": 54424,
+        "geometries": 170,
+        "textures": 45
+      }
+    },
+    "twoTools": {
+      "forward": {
+        "calls": 102,
+        "triangles": 68062,
+        "geometries": 174,
+        "textures": 47
+      },
+      "wall": {
+        "calls": 58,
+        "triangles": 54432,
+        "geometries": 174,
+        "textures": 47
+      }
+    },
+    "memory": {
+      "songmaker": {
+        "base": [
+          170,
+          45
+        ],
+        "on": [
+          172,
+          46,
+          59
+        ],
+        "off": [
+          170,
+          45
+        ]
+      },
+      "rhythm": {
+        "base": [
+          170,
+          45
+        ],
+        "on": [
+          172,
+          46,
+          47
+        ],
+        "off": [
+          170,
+          45
+        ]
+      },
+      "chords": {
+        "base": [
+          170,
+          45
+        ],
+        "on": [
+          171,
+          46,
+          72
+        ],
+        "off": [
+          170,
+          45
+        ]
+      },
+      "spectrogram": {
+        "base": [
+          170,
+          45
+        ],
+        "on": [
+          172,
+          47,
+          45
+        ],
+        "off": [
+          170,
+          45
+        ]
+      },
+      "drums": {
+        "base": [
+          195,
+          50
+        ],
+        "on": [
+          202,
+          51,
+          77
+        ],
+        "off": [
+          195,
+          50
+        ]
+      }
+    },
+    "allOffAgain": {
+      "forward": {
+        "calls": 100,
+        "triangles": 68058,
+        "geometries": 195,
+        "textures": 50
+      },
+      "wall": {
+        "calls": 54,
+        "triangles": 54424,
+        "geometries": 195,
+        "textures": 50
+      }
+    }
+  },
+  "pass": true
+}

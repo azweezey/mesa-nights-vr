@@ -12,7 +12,7 @@ import { SPOTS, VISIBLE, ZONE, RAMPS } from './camera';
 import { optimizeRoom, syncMaterials, type OptStats } from './optimize';
 import { makeCard, makeButton, type Button } from './ui';
 import { createStudioAudio } from './audio/studio';
-import { createDrumKit } from './audio/drums';
+import { createLabWall } from './lab/wall';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (id: string) => document.getElementById(id)!;
@@ -114,9 +114,10 @@ async function boot() {
 const ui = new THREE.Group(); rig.add(ui);
 // stem mixer (stop 4) + vocal booth recorder (stop 5); audio loads lazily when you reach them
 const audio = createStudioAudio(scene, SPOTS);
-// playable drum kit beside the mixer (stop 4): controllers are the sticks
-const drums = createDrumKit(scene, SPOTS.studio, audio.engine); audio.addPanel(drums.panel);
+// Music Lab wall at stop 4 (turn left): switches load tools (song maker, rhythm, chords, spectrogram, drum kit) on demand
+const lab = createLabWall(scene, SPOTS.studio, audio);
 let xrDt = 1 / 72;
+const pokePts: THREE.Vector3[] = [];
 let cards: THREE.Mesh[] = [];
 const prevBtn = makeButton('PREVIOUS', -1, () => go(stop - 1));
 const nextBtn = makeButton('NEXT STOP', 1, () => go(stop + 1));
@@ -146,7 +147,7 @@ function placeAt(i: number) {
   if (z.spot) { sun.color.set(z.spot.color); sun.position.set(...z.spot.pos); sun.target.position.set(...z.spot.target); sun.intensity = 1.3; } else sun.intensity = 0.6;
   cards.forEach((c, k) => (c.visible = k === i));
   prevBtn.setEnabled(i > 0); nextBtn.setEnabled(i < STOPS.length - 1);
-  stop = i; arrivedAt = clockT; audio.setStop(s.id); drums.setStop(s.id);
+  stop = i; arrivedAt = clockT; audio.setStop(s.id); lab.setStop(s.id);
   const r = RAMPS[s.id]; p = s.id === 'show' ? Math.max(p, r.from) : r.from;
   $('stopname').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(STOPS.length).padStart(2, '0') + ' · ' + s.room;
   ($('prev') as HTMLButtonElement).disabled = i === 0; ($('next') as HTMLButtonElement).disabled = i === STOPS.length - 1;
@@ -181,7 +182,7 @@ function snapTurn(dir: number) {
 }
 
 // ---------- XR input: controllers + hands ----------
-interface Hand { idx: number; onPanel: boolean; ctrl: THREE.XRTargetRaySpace; ray: THREE.Line; source: XRInputSource | null; aiming: boolean; stickAim: boolean; turned: boolean; hover: Button | null; ab: boolean[]; }
+interface Hand { idx: number; onPanel: boolean; xhand: THREE.XRHandSpace; ctrl: THREE.XRTargetRaySpace; ray: THREE.Line; source: XRInputSource | null; aiming: boolean; stickAim: boolean; turned: boolean; hover: Button | null; ab: boolean[]; }
 const raycaster = new THREE.Raycaster();
 const arcPts = new Float32Array(40 * 3);
 const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPts, 3));
@@ -192,11 +193,11 @@ const hands: Hand[] = [0, 1].map(i => {
   const ctrl = renderer.xr.getController(i); rig.add(ctrl);
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: '#f5f0e8', transparent: true, opacity: 0.7, fog: false }));
   ray.scale.z = 3; ray.visible = false; ctrl.add(ray);
-  drums.attach(i, ctrl);
+  lab.setController(i, ctrl);
   const grip = renderer.xr.getControllerGrip(i); rig.add(grip);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.12), new THREE.MeshLambertMaterial({ color: '#1b2236' })); body.position.z = 0.03; grip.add(body);
   const xhand = renderer.xr.getHand(i); rig.add(xhand); xhand.add(handFactory.createHandModel(xhand, 'spheres'));
-  const h: Hand = { idx: i, onPanel: false, ctrl, ray, source: null, aiming: false, stickAim: false, turned: false, hover: null, ab: [false, false] };
+  const h: Hand = { idx: i, onPanel: false, xhand, ctrl, ray, source: null, aiming: false, stickAim: false, turned: false, hover: null, ab: [false, false] };
   ctrl.addEventListener('connected', e => { h.source = (e as unknown as { data: XRInputSource }).data; ray.visible = true; body.visible = !h.source.hand; });
   ctrl.addEventListener('disconnected', () => { h.source = null; ray.visible = false; h.aiming = false; });
   const pressPanel = () => { ctrl.getWorldPosition(origin); ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q); raycaster.set(origin, dir); raycaster.far = 4; return audio.press('hand' + i, raycaster); };
@@ -223,10 +224,11 @@ function aimArc(h: Hand) {
 }
 
 function xrInput() {
-  activeAim = null; audio.beginHover();
+  activeAim = null; audio.beginHover(); pokePts.length = 0;
   for (const h of hands) {
     if (!h.source) continue;
-    drums.stickFrame(h.idx, h.ctrl, h.source, xrDt, clockT);
+    lab.kit()?.stickFrame(h.idx, h.ctrl, h.source, xrDt, clockT);
+    { const tipJ = h.source.hand ? h.xhand.joints['index-finger-tip'] : undefined; const pp = new THREE.Vector3(); (tipJ ?? h.ctrl).getWorldPosition(pp); pokePts.push(pp); }
     // hover the buttons
     h.ctrl.getWorldPosition(origin); h.ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q);
     raycaster.set(origin, dir); raycaster.far = 4;
@@ -248,7 +250,7 @@ function xrInput() {
     }
     if ((h.aiming || h.stickAim) && !activeAim) activeAim = h;
   }
-  audio.endHover();
+  audio.endHover(); lab.poke(pokePts);
   for (const b of buttons) b.setHover(hands.some(h => h.hover === b));
   if (activeAim && !busy) aimArc(activeAim); else { arc.visible = false; marker.visible = false; if (!activeAim) target.valid = false; }
   activeAimLast = activeAim;
@@ -260,14 +262,14 @@ let yaw = 0, pitch = 0, dragging = false, lx = 0, ly = 0;
 function applyLook() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
 const mouseRay = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); raycaster.far = 10; return raycaster; };
 canvas.addEventListener('pointerdown', e => { audio.resume(); if (!renderer.xr.isPresenting && audio.press('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; }
-  if (!renderer.xr.isPresenting && drums.click(mouseRay(e))) return; dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  if (!renderer.xr.isPresenting && lab.kit()?.click(mouseRay(e))) return; dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointerup', () => { audio.release('mouse'); dragging = false; });
 canvas.addEventListener('pointermove', e => {
   if (!renderer.xr.isPresenting) { if (audio.dragging('mouse')) { audio.drag('mouse', mouseRay(e)); return; } if (!dragging) { audio.beginHover(); audio.hoverWith(mouseRay(e)); audio.endHover(); } }
   if (!dragging || renderer.xr.isPresenting) return; yaw += (e.clientX - lx) * 0.004; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - ly) * 0.004, -1.2, 1.2); lx = e.clientX; ly = e.clientY; applyLook(); });
 $('prev').addEventListener('click', () => go(stop - 1));
 $('next').addEventListener('click', () => go(stop + 1));
-addEventListener('keydown', e => { if (drums.key(e)) { e.preventDefault(); return; } if (e.key === 'ArrowRight') go(stop + 1); if (e.key === 'ArrowLeft') go(stop - 1); });
+addEventListener('keydown', e => { if (lab.kit()?.key(e)) { e.preventDefault(); return; } if (e.key === 'ArrowRight') go(stop + 1); if (e.key === 'ArrowLeft') go(stop - 1); });
 btnRow.visible = false; // the in-world buttons are for the headset; desktop uses the HTML ones
 renderer.xr.addEventListener('sessionstart', () => { audio.resume(); document.body.classList.add('in-vr'); btnRow.visible = true; });
 renderer.xr.addEventListener('sessionend', () => { document.body.classList.remove('in-vr'); camera.position.set(0, 1.6, 0); btnRow.visible = false; placeAt(stop); });
@@ -281,7 +283,7 @@ function frame(time?: number) {
   syncMaterials();
   xrDt = dt;
   if (renderer.xr.isPresenting) xrInput();
-  audio.tick(clockT); drums.tick(clockT);
+  audio.tick(clockT); lab.tick(clockT);
   renderer.render(scene, camera);
 }
 
@@ -300,7 +302,8 @@ boot()
     (async () => { for (let i = 0; i < ROOMS.length; i++) { await new Promise(res => setTimeout(res, 120)); await buildRoom(i); } W.__allRoomsBuilt = true; W.__timing!['allRooms'] = Math.round(performance.now() - T0); })()
       .catch(e => showError('Could not build a room.', e));
     (window as unknown as { __audio: object }).__audio = audio;
-    (window as unknown as { __drums: object }).__drums = drums;
+    (window as unknown as { __lab: object }).__lab = lab;
+    Object.defineProperty(window, '__drums', { get: () => lab.kit(), configurable: true });
     (window as unknown as { __vr: object }).__vr = {
       stops: STOPS.map(s => s.id), optStats,
       /** QA: jump to stop i with its arrival animation finished, draw one frame, and report render stats. */
@@ -316,9 +319,13 @@ boot()
         return out.sort((a, b) => b.tris - a.tris).slice(0, 12);
       },
       resume() { renderer.setAnimationLoop(frame); },
+      /** QA: render one frame now and report draw calls + GPU memory (geometries / textures alive). */
+      frameInfo() { renderer.render(scene, camera); const r = renderer.info; return { calls: r.render.calls, triangles: r.render.triangles, geometries: r.memory.geometries, textures: r.memory.textures }; },
       /** QA: screen pixel of a world point (THREE.Vector3-like). */
       toScreen(p: { x: number; y: number; z: number }) { const w = new THREE.Vector3(p.x, p.y, p.z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (w.x + 1) / 2 * r.width, y: r.top + (1 - w.y) / 2 * r.height, onScreen: Math.abs(w.x) < 1 && Math.abs(w.y) < 1 && w.z < 1 }; },
       /** QA / desktop: turn the preview camera (degrees, relative to the stop's facing). */
+      /** QA: turn the desktop camera to face a world point. */
+      face(p: { x: number; y: number; z: number }) { const c = new THREE.Vector3(); camera.getWorldPosition(c); const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; yaw = Math.atan2(-dx, -dz) - rig.rotation.y; pitch = Math.atan2(dy, Math.hypot(dx, dz)); applyLook(); },
       look(yawDeg: number, pitchDeg: number) { yaw = yawDeg * Math.PI / 180; pitch = pitchDeg * Math.PI / 180; applyLook(); },
       /** QA: the THREE namespace's Vector3, for scripted stick swings. */
       vec: (x: number, y: number, z: number) => new THREE.Vector3(x, y, z),

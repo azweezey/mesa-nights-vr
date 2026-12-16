@@ -88,7 +88,7 @@ OfflineAudioContext when you reach the stop). No samples, so there are no third-
 started immediately on the audio clock.
 
 **Perf:** the kit is 4 merged meshes (shells, heads, cymbals, stands) + 1 instanced hit-glow + the panel (2) + 2 sticks.
-Stop 4 measured 101 draw calls from the default view (was 97).
+Stop 4 measured 101 draw calls from the default view (was 97). **Update:** the kit is now a switch on the Music Lab wall, off by default and lazy-loaded (see below).
 
 **Proof:** `node scripts/drums-test.mjs <url> proof/drums`: every key plays and the drum analyser moves, mouse clicks on
 pads, scripted downward swings through the real hit test (right pad, velocity, retrigger guard, slow/upward swings
@@ -98,11 +98,42 @@ the take within 40 ms of when they were played, DRUM TAKE strip plays, WAV heade
 **Untested until Josh plays it in the headset:** how the hit feel and stick length (38 cm) work, whether the kit height
 and spacing suit him standing (use KIT ▼▲), haptic strength, and controller-to-sound latency on Quest 2.
 
+## New (Dec 15 2026): the Music Lab wall (stop 4)
+
+A wall of switches in the control room, inspired by the *ideas* in Chrome Music Lab (no Chrome Music Lab code copied; everything here is our own code). Every sound is synthesized live in Web Audio: no samples, no paid assets.
+
+**Get there:** go to stop 4 (the control room), then snap-turn left twice (90°). On desktop: drag to look left.
+
+**Switches** (point + trigger, or just poke a switch with a finger or a controller). A switch lights green when on. Each tool's code is a separate file that only downloads the first time you switch it on. Its meshes, textures and audio nodes are built when it goes on and freed when it goes off.
+
+| Switch | What it does | Controls |
+|---|---|---|
+| SONG MAKER | 16-step grid, 8 notes of the song's pentatonic scale + kick and snare rows | tap cells; SOUND toggles marimba / synth; CLEAR |
+| RHYTHM | 16-step drum machine using the drum kit's voices (kick, snare, hi-hat, open hat, tom, ride) | tap cells; BEAT 1 / BEAT 2 presets; CLEAR |
+| CHORDS & ARPS | the 6 chords in the song's key (D minor for Barbie) | tap a chord; ARP UP / ARP UP-DOWN / STRUM; PROGRESSION cycles i–v–VI–iv one per bar; OCT −/+ |
+| SPECTROGRAM | scrolling picture of the sound | MASTER OUT or MIC |
+| DRUM KIT | the playable kit (to your right), same as before | sticks = controllers (see the drum section above) |
+| GUITAR, DJ DECKS | greyed out: coming soon | — |
+
+**Wall buttons:** PLAY runs the lab tools on their own. If the song is playing (mixer PLAY), every tool locks to the song's tempo and beat grid (153.5 bpm for Barbie), including after a seek. **● REC** does a 4-beat count-in, plays the song from START and records the lab output. PLAY TAKE plays it back over the song. SAVE LAB WAV downloads `mesa-nights_<song>_lab_takeN.wav` (stereo, 48 kHz, 16-bit). STOP ALL stops everything. −10s / +10s moves the START point.
+
+**Mixer:** a LAB strip (fader, M, S) carries all lab tools. It shows "off" (inactive) while no lab tool is on.
+
+**Numbers (headless SwiftShader):**
+- Default view at stop 4, everything off: 100 draw calls, 170 geometries, 45 textures.
+- 2 tools on (song maker + rhythm): 102 calls, 174 geometries, 47 textures.
+- Facing the wall: 54 calls idle, 58 with 2 tools on.
+- Each tool switched on and then off returns renderer.info.memory to its baseline. For example, song maker goes 170/45 → 172/46 → 170/45, and the drum kit goes 195/50 → 202/51 → 195/50. See `proof/lab/report.json`.
+
+**Proof:** `node scripts/lab-test.mjs <url> proof/lab` covers 18 checks. Screenshots: `proof/lab/lab-wall-idle.png`, `lab-songmaker-rhythm.png`, `lab-chords.png`, `lab-spectrogram.png`, `lab-recording.png`.
+
+**Next:** headset feedback on panel height and poke feel, then guitar and DJ decks.
+
 ## What's at each stop
 1. **The entrance** · gold wire-lattice passage under the MESA NIGHTS wordmark; the front doors swing open after a moment.
 2. **Reception** · gold neon rings, the desk with a receptionist, MESA NIGHTS on the floor, the wall of framed records.
 3. **The hall** · records and Mesa Nights cover art along the hall.
-4. **The control room** · the working stem mixer and a playable drum kit (turn right), plus the hero console (61-key keyboard, faders, knobs, LED meter bridge, DAW screens, nearfields).
+4. **The control room** · the working stem mixer and the **Music Lab wall** (turn left): switches for song maker, rhythm, chords & arps, spectrogram and the drum kit, plus the hero console (61-key keyboard, faders, knobs, LED meter bridge, DAW screens, nearfields).
 5. **The vocal booth** · the recorder panel, felt tiles, the nickel condenser in its spider mount, pop filter, headphones.
 6. **Marketing** · the screens with the single and the holiday album; the back wall slides open onto the venue.
 7. **The stage** · from an aisle in the seats: work lights, truss, line arrays and gear pop in, the arches light row by row, the crowd fills (about 14 s).
@@ -129,7 +160,7 @@ Live-site run, Dec 15 2026 (`proof/live/verify.json`, screenshots in `proof/live
 | 1 entrance (doors open) | 58 | 83k |
 | 2 reception | 78 | 121k |
 | 3 hall | 34 | 39k |
-| 4 control room | 101 (95 + mixer panel 2 + drum kit, default view) | 69k |
+| 4 control room | 100 (default view, everything off: mixer + wall); 102 with 2 tools on. Facing the wall: 54 idle, 58 with 2 tools | 68k |
 | 5 vocal booth | 70 (68 + recorder panel 2) | 140k |
 | 6 marketing (wall open) | 104 | 187k |
 | 7 stage (built) | 61 | 357k |

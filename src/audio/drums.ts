@@ -5,10 +5,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SONG } from './song';
 import { wav, type Engine } from './engine';
-import { Panel, bg, button, txt, rr, clock, levelColor, CREAM, GOLD } from './panel';
+import { loadVoices, type Voice } from './drumvoices';
+import { Tap } from './tap';
+import { Panel, bg, button, txt, rr, clock, levelColor, disposeTree, CREAM, GOLD } from './panel';
 
 type V3 = [number, number, number];
-export type PadId = 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'tom1' | 'tom2' | 'crash' | 'ride';
+export type PadId = Voice;
 interface PadDef { id: Exclude<PadId, 'hihatOpen' | 'kick'>; x: number; y: number; d: number; r: number; tilt: number; pan: number; cymbal?: boolean }
 /** Kit layout in kit space: you stand at the origin facing -z; x = right, y = height above the floor (standing kit). */
 const PADS: PadDef[] = [
@@ -24,34 +26,6 @@ export const KEYS: Record<string, PadId> = { ' ': 'kick', b: 'kick', f: 'snare',
 const STICK = 0.38;      // stick length past the controller
 const MIN_SPEED = 0.35;  // m/s downward to count as a hit
 const GUARD = 0.07;      // s: one swing = one hit
-
-// ---------- synthesized sounds ----------
-const SR = 48000;
-async function render(dur: number, build: (c: OfflineAudioContext, noise: AudioBuffer) => void) {
-  const c = new OfflineAudioContext(1, Math.ceil(dur * SR), SR);
-  const noise = c.createBuffer(1, Math.ceil(dur * SR), SR), d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  build(c, noise); return c.startRendering();
-}
-function env(c: BaseAudioContext, peak: number, decay: number, attack = 0.001) { const g = c.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(peak, attack); g.gain.exponentialRampToValueAtTime(0.0001, attack + decay); g.connect(c.destination); return g; }
-function noiseSrc(c: OfflineAudioContext, n: AudioBuffer) { const s = c.createBufferSource(); s.buffer = n; s.start(0); return s; }
-function filt(c: BaseAudioContext, type: BiquadFilterType, f: number, q = 0.7) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
-function tone(c: OfflineAudioContext, type: OscillatorType, f0: number, f1: number, glide: number, out: AudioNode, dur: number) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, 0); o.frequency.exponentialRampToValueAtTime(f1, glide); o.connect(out); o.start(0); o.stop(dur); }
-function metal(c: OfflineAudioContext, out: AudioNode, dur: number) { for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = 40 * r * 1.7; o.connect(out); o.start(0); o.stop(dur); } }
-const SOUNDS: Record<Exclude<PadId, never>, () => Promise<AudioBuffer>> = {
-  kick: () => render(0.5, (c, n) => { tone(c, 'sine', 160, 42, 0.12, env(c, 1, 0.45), 0.5); const f = filt(c, 'lowpass', 3000); noiseSrc(c, n).connect(f); f.connect(env(c, 0.25, 0.01)); }),
-  snare: () => render(0.35, (c, n) => { const f = filt(c, 'highpass', 1400); noiseSrc(c, n).connect(f); f.connect(env(c, 0.7, 0.22)); tone(c, 'triangle', 200, 160, 0.08, env(c, 0.6, 0.12), 0.3); }),
-  hihat: () => render(0.12, (c, n) => { const h = filt(c, 'highpass', 7500), b = filt(c, 'bandpass', 10000, 0.8); noiseSrc(c, n).connect(h); h.connect(b); b.connect(env(c, 0.55, 0.06)); const m = filt(c, 'highpass', 8000); metal(c, m, 0.12); m.connect(env(c, 0.08, 0.05)); }),
-  hihatOpen: () => render(0.6, (c, n) => { const h = filt(c, 'highpass', 7000), b = filt(c, 'bandpass', 9500, 0.7); noiseSrc(c, n).connect(h); h.connect(b); b.connect(env(c, 0.5, 0.5)); const m = filt(c, 'highpass', 7500); metal(c, m, 0.6); m.connect(env(c, 0.08, 0.45)); }),
-  tom1: () => render(0.6, (c, n) => { tone(c, 'sine', 210, 125, 0.25, env(c, 0.9, 0.5), 0.6); const f = filt(c, 'bandpass', 1200); noiseSrc(c, n).connect(f); f.connect(env(c, 0.15, 0.03)); }),
-  tom2: () => render(0.7, (c, n) => { tone(c, 'sine', 150, 88, 0.3, env(c, 0.95, 0.6), 0.7); const f = filt(c, 'bandpass', 900); noiseSrc(c, n).connect(f); f.connect(env(c, 0.15, 0.03)); }),
-  crash: () => render(2.2, (c, n) => { const h = filt(c, 'highpass', 4500); noiseSrc(c, n).connect(h); h.connect(env(c, 0.5, 2.0, 0.002)); const m = filt(c, 'highpass', 6000); metal(c, m, 2.2); m.connect(env(c, 0.07, 1.4, 0.002)); }),
-  ride: () => render(1.8, (c, n) => { const b = filt(c, 'bandpass', 5200, 1.2); metal(c, b, 1.8); b.connect(env(c, 0.18, 1.6)); const h = filt(c, 'highpass', 8000); noiseSrc(c, n).connect(h); h.connect(env(c, 0.12, 0.5)); tone(c, 'sine', 2900, 2850, 1, env(c, 0.06, 1.2), 1.8); }),
-};
-
-// ---------- recording tap (stereo, frame-stamped like the booth recorder) ----------
-const TAP = 'const Z=new Float32Array(128);class T extends AudioWorkletProcessor{constructor(){super();this.on=false;this.L=new Float32Array(4096);this.R=new Float32Array(4096);this.n=0;this.f=0;this.port.onmessage=e=>{this.on=e.data;if(!this.on)this.flush()}}' +
-  'flush(){if(this.n){this.port.postMessage({frame:this.f,l:this.L.slice(0,this.n),r:this.R.slice(0,this.n)});this.n=0}}' +
-  'process(i){if(!this.on)return true;const c=i[0]||[];const l=c[0]||Z,r=c[1]||l;if(!this.n)this.f=currentFrame;this.L.set(l,this.n);this.R.set(r,this.n);this.n+=l.length;if(this.n>4096-128)this.flush();return true}}registerProcessor("mn-tap",T)';
 
 export function createDrumKit(scene: THREE.Scene, spot: { at: V3; look: V3 }, eng: Engine) {
   // ---------- placement: to your right at the control-room spot (two snap-turns right (90°) face it) ----------
@@ -99,7 +73,7 @@ export function createDrumKit(scene: THREE.Scene, spot: { at: V3; look: V3 }, en
     bus = ctx.createGain(); bus.gain.value = 0.9; busAn = ctx.createAnalyser(); busAn.fftSize = 2048; bus.connect(busAn); busAn.connect(eng.master);
     const pan = (id: PadId, v: number) => { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(bus!); pans[id] = p; };
     for (const p of PADS) pan(p.id, p.pan); pan('kick', 0); pan('hihatOpen', -0.45);
-    ready = Promise.all((Object.keys(SOUNDS) as PadId[]).map(async id => { bufs[id] = await SOUNDS[id](); })).then(() => { stats.loaded = true; dp.dirty = true; });
+    ready = loadVoices().then(v => { if (disposed) return; bufs = v; stats.loaded = true; dp.dirty = true; });
     return ready;
   }
   const stats = { loaded: false, hits: 0, last: '' as string, lastVel: 0, byPad: {} as Record<string, number> };
@@ -170,17 +144,8 @@ export function createDrumKit(scene: THREE.Scene, spot: { at: V3; look: V3 }, en
   // ---------- drum recorder panel (above the kit) ----------
   type St = 'idle' | 'countin' | 'recording' | 'playing';
   const rec = { state: 'idle' as St, startAt: 0, t0: 0, tRec: 0, takeN: 0, take: null as Float32Array[] | null, msg: '', lastWav: null as null | { name: string; bytes: number; seconds: number; rate: number } };
-  let tap: AudioWorkletNode | null = null, tapReady: Promise<void> | null = null, chunks: { frame: number; l: Float32Array; r: Float32Array }[] = [], recStartFrame = 0;
-  function ensureTap() {
-    if (tapReady) return tapReady; const ctx = eng.ensureCtx();
-    tapReady = (async () => {
-      const url = URL.createObjectURL(new Blob([TAP], { type: 'application/javascript' })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-      tap = new AudioWorkletNode(ctx, 'mn-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' });
-      tap.port.onmessage = e => chunks.push(e.data as { frame: number; l: Float32Array; r: Float32Array });
-      const sink = ctx.createGain(); sink.gain.value = 0; busAn!.connect(tap); tap.connect(sink); sink.connect(ctx.destination);
-    })();
-    tapReady.catch(() => { tapReady = null; }); return tapReady;
-  }
+  let tap: Tap | null = null, tapReady: Promise<Tap> | null = null, disposed = false;
+  function ensureTap() { if (!tapReady) { tapReady = Tap.create(eng.ensureCtx(), busAn!).then(t => (tap = t)); tapReady.catch(() => { tapReady = null; }); } return tapReady; }
   const dp = new Panel(1024, 420, 0.72, 1, drawPanel);
   const idle = () => rec.state === 'idle', has = () => !!rec.take && idle();
   dp.ctls.push(
@@ -225,16 +190,12 @@ export function createDrumKit(scene: THREE.Scene, spot: { at: V3; look: V3 }, en
     const ctx = eng.ctx!, beat = 60 / SONG.bpm; rec.t0 = ctx.currentTime + 0.15; rec.tRec = rec.t0 + 4 * beat;
     for (let k = 0; k < 4; k++) click(rec.t0 + k * beat, k === 0);
     eng.setTakeOff(true); eng.startAt(rec.tRec, rec.startAt);
-    chunks = []; recStartFrame = Math.round(rec.tRec * ctx.sampleRate); tap!.port.postMessage(true);
+    tap!.start(rec.tRec);
     rec.state = 'countin'; dp.dirty = true;
   }
   async function finish() {
-    tap?.port.postMessage(false); eng.stop(); eng.setTakeOff(false); rec.state = 'idle'; dp.dirty = true;
-    await new Promise(r => setTimeout(r, 150));
-    let end = 0; for (const c of chunks) end = Math.max(end, c.frame + c.l.length - recStartFrame);
-    const L = new Float32Array(Math.max(0, end)), Rr = new Float32Array(Math.max(0, end));
-    for (const c of chunks) { const o = c.frame - recStartFrame, from = Math.max(0, -o); if (from < c.l.length) { L.set(c.l.subarray(from), o + from); Rr.set(c.r.subarray(from), o + from); } }
-    chunks = []; const ctx = eng.ctx!;
+    tap?.stop(); eng.stop(); eng.setTakeOff(false); rec.state = 'idle'; dp.dirty = true;
+    if (!tap) return; const [L, Rr] = await tap.collect(); if (disposed) return; const ctx = eng.ctx!;
     if (L.length < ctx.sampleRate * 0.3) { rec.msg = 'That take was too short, REC to try again'; dp.dirty = true; return; }
     rec.take = [L, Rr]; rec.takeN++;
     const buf = ctx.createBuffer(2, L.length, ctx.sampleRate); buf.getChannelData(0).set(L); buf.getChannelData(1).set(Rr); eng.setTake(buf, rec.startAt);
@@ -251,6 +212,12 @@ export function createDrumKit(scene: THREE.Scene, spot: { at: V3; look: V3 }, en
   let meterT = 0;
   return {
     kit, panel: dp, stats, rec, hands, attach, stickFrame, step, hit,
+    /** Switched off on the lab wall: free meshes, textures, sticks, audio nodes. */
+    dispose() {
+      disposed = true; if (rec.state === 'countin' || rec.state === 'recording') { tap?.stop(); eng.stop(); eng.setTakeOff(false); }
+      tap?.dispose(); tap = null; for (const k in pans) pans[k as PadId]!.disconnect(); bus?.disconnect(); busAn?.disconnect(); lastHat.src = null;
+      dp.dispose(); disposeTree(kit); for (const h of hands) { if (h.stick) h.stick.parent?.remove(h.stick); h.stick = null; } stickGeo.dispose(); stickMat.dispose();
+    },
     setStop(id: string) { kit.visible = id === 'studio'; dp.mesh.visible = kit.visible; if (kit.visible) void load(); else { if (rec.state !== 'idle') void stopAll(); hands.forEach(h => { h.has = false; if (h.stick) h.stick.visible = false; }); } },
     /** 2D: keyboard pads (only at the drum stop). Returns true if handled. */
     key(e: KeyboardEvent) { if (!kit.visible || e.repeat || e.ctrlKey || e.metaKey) return false; const id = KEYS[e.key.toLowerCase()]; if (!id) return false; void load(); hit(id, 0.85); return true; },

@@ -22,10 +22,12 @@ await page.addInitScript(() => {
   window.__stripped = typeof CanvasRenderingContext2D.prototype.roundRect === 'undefined';
 });
 await page.goto(url, { waitUntil: 'load', timeout: 120000 });
-await page.waitForFunction(() => window.__vr && window.__drums, null, { timeout: 180000 });
+await page.waitForFunction(() => window.__vr && window.__lab, null, { timeout: 180000 });
 ok('quest APIs deleted + polyfilled', await page.evaluate(() => window.__stripped && typeof CanvasRenderingContext2D.prototype.roundRect === 'function'));
 for (let k = 0; k < 12; k++) { const cur = await page.evaluate(() => +document.getElementById('stopname').textContent.slice(0, 2) - 1); if (cur === 3) break; await page.keyboard.press('ArrowRight'); await sleep(1500); }
-await page.waitForFunction(() => window.__drums.stats.loaded && window.__audio.engine.loadState === 'ready', null, { timeout: 120000 });
+ok('drum kit is off by default (not loaded)', await page.evaluate(() => window.__drums === null));
+await page.evaluate(() => window.__lab.toggle('drums', true)); // the DRUM KIT switch on the lab wall
+await page.waitForFunction(() => window.__drums && window.__drums.stats.loaded && window.__audio.engine.loadState === 'ready', null, { timeout: 120000 });
 ok('drum sounds synthesized + stems loaded', true);
 await page.evaluate(() => window.__vr.look(-100, -38)); await sleep(600);
 await page.screenshot({ path: out + '/stop-04-drum-kit.png' });
