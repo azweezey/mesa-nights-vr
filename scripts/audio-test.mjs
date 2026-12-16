@@ -68,7 +68,7 @@ ok('scrub seeks', Math.abs(sk - (await page.evaluate(() => window.__audio.engine
 await sleep(1500);
 // every stem's meter must move at some point (some stems are sparse), sampled at 3 spots in the song
 const lv = { levels: [], master: 0 };
-for (const f of [0.3, 0.5, 0.725]) { // 0.725: Barbie's sparse OTHER stem only plays around 2:05-2:10 and the outro
+for (const f of [0.3, 0.5, 0.73, 0.745]) { // 0.725: Barbie's sparse OTHER stem only plays around 2:06-2:10 and the outro
   await page.evaluate(f => window.__audio.set('mixer', 'scrub', f), f); await sleep(300);
   for (let k = 0; k < 10; k++) { const m = await page.evaluate(() => ({ l: window.__audio.engine.strips.map(s => s.level), m: window.__audio.engine.masterLevel })); m.l.forEach((v, i) => (lv.levels[i] = Math.max(lv.levels[i] || 0, +v.toFixed(3)))); lv.master = Math.max(lv.master, +m.m.toFixed(3)); await sleep(150); }
 }

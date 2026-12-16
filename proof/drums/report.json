@@ -1,0 +1,195 @@
+{
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
+  "errors": [],
+  "failed": [],
+  "checks": {
+    "quest APIs deleted + polyfilled": {
+      "pass": true
+    },
+    "drum sounds synthesized + stems loaded": {
+      "pass": true
+    },
+    "every 2D key plays its drum": {
+      "pass": true,
+      "detail": {
+        "kick": 1,
+        "snare": 1,
+        "hihat": 1,
+        "hihatOpen": 1,
+        "tom1": 1,
+        "tom2": 1,
+        "crash": 1,
+        "ride": 1
+      }
+    },
+    "drum analyser reads levels for every drum": {
+      "pass": true,
+      "detail": {
+        "kick": 0.552,
+        "snare": 0.249,
+        "hihat": 0.208,
+        "hihatOpen": 0.106,
+        "tom1": 0.391,
+        "tom2": 0.419,
+        "crash": 0.241,
+        "ride": 0.123
+      }
+    },
+    "keys did not change the stop": {
+      "pass": true
+    },
+    "mouse click on tom2 pad": {
+      "pass": true,
+      "detail": {
+        "x": 783.2664093608633,
+        "y": 404.5702784535182,
+        "onScreen": true
+      }
+    },
+    "mouse click on hihat pad": {
+      "pass": true,
+      "detail": {
+        "x": 303.00417932432504,
+        "y": 548.8846377777102,
+        "onScreen": true
+      }
+    },
+    "downward swing hits the right pad": {
+      "pass": true,
+      "detail": {
+        "snare": {
+          "fast": "snare",
+          "fastVel": 1,
+          "dbl": false,
+          "soft": 0.25062499999999677,
+          "slow": false,
+          "up": false
+        },
+        "hihat": {
+          "fast": "hihat",
+          "fastVel": 1,
+          "dbl": false,
+          "soft": 0.250625000000007,
+          "slow": false,
+          "up": false
+        },
+        "tom1": {
+          "fast": "tom1",
+          "fastVel": 1,
+          "dbl": false,
+          "soft": 0.2506250000000072,
+          "slow": false,
+          "up": false
+        },
+        "tom2": {
+          "fast": "tom2",
+          "fastVel": 1,
+          "dbl": false,
+          "soft": 0.2506250000000072,
+          "slow": false,
+          "up": false
+        },
+        "crash": {
+          "fast": "crash",
+          "fastVel": 1,
+          "dbl": false,
+          "soft": 0.2506250000000108,
+          "slow": false,
+          "up": false
+        },
+        "ride": {
+          "fast": "ride",
+          "fastVel": 1,
+          "dbl": false,
+          "soft": 0.2506250000000029,
+          "slow": false,
+          "up": false
+        }
+      }
+    },
+    "retrigger guard: no double hit within 70 ms": {
+      "pass": true
+    },
+    "velocity: soft swing quieter than fast; too-slow and upward swings ignored": {
+      "pass": true
+    },
+    "fake controller: stick tip through the snare plays it + haptic pulse; right grip = kick": {
+      "pass": true,
+      "detail": {
+        "hits": 2,
+        "snare": "snare",
+        "kick": "kick",
+        "pulses": [
+          [
+            1,
+            25
+          ],
+          [
+            0.72,
+            25
+          ]
+        ]
+      }
+    },
+    "count-in then recording (REC clicked through the mouse ray)": {
+      "pass": true
+    },
+    "drum take is non-silent and as long as the record time": {
+      "pass": true,
+      "detail": {
+        "secs": 5.86,
+        "peak": 0.875,
+        "sr": 48000,
+        "ch": 2,
+        "onsetErrMs": [
+          0.8,
+          0.8,
+          0.8,
+          0.8
+        ],
+        "mixerStrip": true,
+        "expected": 5.86
+      }
+    },
+    "hits land in the take where they were played (within 40 ms)": {
+      "pass": true,
+      "detail": [
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "take appears as the DRUM TAKE strip in the mixer": {
+      "pass": true
+    },
+    "PLAY TAKE plays the drum take with the song (take strip meter moves)": {
+      "pass": true,
+      "detail": 0.538719654083252
+    },
+    "SAVE WAV: valid 16-bit 48 kHz stereo WAV named ..._drums_takeN.wav": {
+      "pass": true,
+      "detail": {
+        "name": "mesa-nights_barbie-is-a-bitch_drums_take1.wav",
+        "bytes": 1125128,
+        "riff": "RIFF",
+        "wave": "WAVE",
+        "ch": 2,
+        "rate": 48000,
+        "bits": 16,
+        "secs": 5.86
+      }
+    }
+  },
+  "drawCalls": {
+    "stop": "studio",
+    "p": 0.33,
+    "calls": 101,
+    "triangles": 68700,
+    "points": 700,
+    "lines": 0,
+    "textures": 50,
+    "geometries": 199
+  },
+  "pass": true
+}

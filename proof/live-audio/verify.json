@@ -37,12 +37,12 @@
     {
       "stop": "studio",
       "p": 0.33,
-      "calls": 97,
-      "triangles": 68022,
+      "calls": 101,
+      "triangles": 68700,
       "points": 700,
       "lines": 0,
       "textures": 44,
-      "geometries": 166
+      "geometries": 170
     },
     {
       "stop": "booth",
@@ -52,7 +52,7 @@
       "points": 700,
       "lines": 0,
       "textures": 57,
-      "geometries": 213
+      "geometries": 217
     },
     {
       "stop": "marketing",
@@ -62,7 +62,7 @@
       "points": 700,
       "lines": 112,
       "textures": 63,
-      "geometries": 274
+      "geometries": 278
     },
     {
       "stop": "stage",
@@ -72,7 +72,7 @@
       "points": 700,
       "lines": 112,
       "textures": 64,
-      "geometries": 275
+      "geometries": 279
     },
     {
       "stop": "show",
@@ -82,7 +82,7 @@
       "points": 700,
       "lines": 112,
       "textures": 65,
-      "geometries": 276
+      "geometries": 280
     },
     {
       "stop": "couch",
@@ -92,7 +92,7 @@
       "points": 700,
       "lines": 0,
       "textures": 84,
-      "geometries": 297
+      "geometries": 301
     }
   ],
   "xr": {

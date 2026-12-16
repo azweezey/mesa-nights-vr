@@ -26,17 +26,17 @@
       "pass": true,
       "detail": {
         "playing": true,
-        "pos": 2.45,
+        "pos": 2.46,
         "ctx": "running",
         "levels": [
           0,
           0,
           0,
-          0.047,
-          0.073,
+          0.046,
+          0.052,
           0
         ],
-        "master": 0.066
+        "master": 0.047
       }
     },
     "fader drag sets stem gain": {
@@ -76,14 +76,14 @@
       "pass": true,
       "detail": {
         "levels": [
-          0.262,
-          0.337,
-          0.084,
-          0.136,
-          0.008,
-          0.006
+          0.212,
+          0.371,
+          0.264,
+          0.173,
+          0.007,
+          0.137
         ],
-        "master": 0.264
+        "master": 0.35
       }
     },
     "PAUSE": {
@@ -116,11 +116,11 @@
     "take captured (length matches record time, non-silent)": {
       "pass": true,
       "detail": {
-        "secs": 8.63,
+        "secs": 8.35,
         "peak": 1,
         "sr": 48000,
         "n": 1,
-        "expected": 8.63
+        "expected": 8.35
       }
     },
     "take plays back over the beat (vocals stem muted)": {
@@ -129,20 +129,20 @@
         "state": "playing",
         "playing": true,
         "vocalsGain": 0,
-        "master": 0.11130264401435852
+        "master": 0.11130201071500778
       }
     },
     "SAVE WAV downloads a valid 16-bit mono WAV": {
       "pass": true,
       "detail": {
         "name": "mesa-nights_barbie-is-a-bitch_take1.wav",
-        "bytes": 828826,
+        "bytes": 801178,
         "riff": "RIFF",
         "wave": "WAVE",
         "ch": 1,
         "rate": 48000,
         "bits": 16,
-        "secs": 8.63
+        "secs": 8.35
       }
     },
     "mic denied shows a clear in-scene message": {
