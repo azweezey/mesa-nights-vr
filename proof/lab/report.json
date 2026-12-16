@@ -28,10 +28,10 @@
     "SONG MAKER switch (mouse ray) turns it on and fetches its chunk on demand": {
       "pass": true,
       "detail": [
-        "drumvoices",
         "songmaker",
-        "grid",
-        "common"
+        "common",
+        "drumvoices",
+        "grid"
       ]
     },
     "mixer LAB strip becomes active": {
@@ -41,19 +41,19 @@
       "pass": true
     },
     "wall PLAY runs the transport; song maker notes reach the LAB analyser": {
-      "pass": false,
+      "pass": true,
       "detail": {
-        "smPeak": 0,
+        "smPeak": 0.736,
         "smStats": {
-          "events": 0,
-          "notes": 0,
-          "lastStep": -1,
-          "lastTime": 0
+          "events": 22,
+          "notes": 13,
+          "lastStep": 21,
+          "lastTime": 10.078783930510314
         }
       }
     },
     "RHYTHM: BEAT 1 preset fills the grid and plays": {
-      "pass": false
+      "pass": true
     },
     "transport follows the song: every step lands on the song 16th-note grid (after a seek too)": {
       "pass": true,
@@ -69,7 +69,7 @@
     "CHORDS: chord + STRUM buttons work, notes reach the LAB analyser": {
       "pass": true,
       "detail": {
-        "chPeak": 0.266,
+        "chPeak": 0.276,
         "stats": {
           "events": 21,
           "notes": 29,
@@ -88,8 +88,8 @@
     "SPECTROGRAM scrolls with energy from the master output": {
       "pass": true,
       "detail": {
-        "columns": 17,
-        "lastColumnEnergy": 0.43615196078431373
+        "columns": 12,
+        "lastColumnEnergy": 0.40790441176470554
       }
     },
     "GUITAR and DJ DECKS are greyed \"coming soon\" (switch does nothing)": {
@@ -181,26 +181,26 @@
     "count-in, then the lab take records (non-silent, length = record time)": {
       "pass": true,
       "detail": {
-        "secs": 6.5,
-        "peak": 0.832,
+        "secs": 5.74,
+        "peak": 0.969,
         "firstOnsetSongTime": 0.0007,
-        "gridErrMs": 0.73,
-        "expected": 6.24
+        "gridErrMs": 0.67,
+        "expected": 5.49
       }
     },
     "first hit in the take sits on the song 16th-note grid (within 15 ms)": {
       "pass": true,
       "detail": {
-        "secs": 6.5,
-        "peak": 0.832,
+        "secs": 5.74,
+        "peak": 0.969,
         "firstOnsetSongTime": 0.0007,
-        "gridErrMs": 0.73
+        "gridErrMs": 0.67
       }
     },
     "PLAY TAKE plays the lab take (LAB meter moves, live tools paused)": {
       "pass": true,
       "detail": {
-        "tpk": 0.528,
+        "tpk": 0.471,
         "liveEvents": 0
       }
     },
@@ -213,15 +213,15 @@
         "ch": 2,
         "rate": 48000,
         "bits": 16,
-        "secs": 6.5
+        "secs": 5.74
       }
     }
   },
   "chunks": [
-    "drumvoices",
     "songmaker",
-    "grid",
     "common",
+    "drumvoices",
+    "grid",
     "rhythm",
     "chords",
     "spectrogram",
@@ -348,5 +348,5 @@
       }
     }
   },
-  "pass": false
+  "pass": true
 }
