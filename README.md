@@ -93,8 +93,8 @@ Live-site run, Dec 15 2026 (`proof/live/verify.json`, screenshots in `proof/live
 | 1 entrance (doors open) | 58 | 83k |
 | 2 reception | 78 | 121k |
 | 3 hall | 34 | 39k |
-| 4 control room | 95 | 68k |
-| 5 vocal booth | 68 | 140k |
+| 4 control room | 97 (95 + mixer panel 2) | 68k |
+| 5 vocal booth | 70 (68 + recorder panel 2) | 140k |
 | 6 marketing (wall open) | 104 | 187k |
 | 7 stage (built) | 61 | 357k |
 | 8 showtime | 61 | 419k |

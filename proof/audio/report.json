@@ -1,0 +1,171 @@
+{
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
+  "errors": [],
+  "failed": [],
+  "checks": {
+    "quest APIs deleted + polyfilled": {
+      "pass": true
+    },
+    "stems load + decode": {
+      "pass": true,
+      "detail": {
+        "state": "ready",
+        "err": "",
+        "dur": 172.8,
+        "stems": [
+          "vocals:172.8s/2ch",
+          "drums:172.8s/2ch",
+          "bass:172.8s/2ch",
+          "guitar:172.8s/2ch",
+          "keys:172.8s/2ch",
+          "other:172.8s/2ch"
+        ]
+      }
+    },
+    "PLAY button (mouse ray) starts all stems": {
+      "pass": true,
+      "detail": {
+        "playing": true,
+        "pos": 2.45,
+        "ctx": "running",
+        "levels": [
+          0,
+          0,
+          0,
+          0.047,
+          0.073,
+          0
+        ],
+        "master": 0.066
+      }
+    },
+    "fader drag sets stem gain": {
+      "pass": true,
+      "detail": {
+        "fader": 0,
+        "gain": 0
+      }
+    },
+    "solo drums silences the others": {
+      "pass": true,
+      "detail": [
+        0,
+        0.64,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "mute bass": {
+      "pass": true,
+      "detail": [
+        0.64,
+        0.64,
+        0,
+        0.64,
+        0.64,
+        0.64
+      ]
+    },
+    "scrub seeks": {
+      "pass": true,
+      "detail": 86.9
+    },
+    "analysers read non-zero levels on every stem": {
+      "pass": true,
+      "detail": {
+        "levels": [
+          0.262,
+          0.337,
+          0.084,
+          0.136,
+          0.008,
+          0.006
+        ],
+        "master": 0.264
+      }
+    },
+    "PAUSE": {
+      "pass": true
+    },
+    "RESTART plays from the top": {
+      "pass": true
+    },
+    "leaving the control room stops playback": {
+      "pass": true
+    },
+    "2D \"allow mic\" button opens the mic": {
+      "pass": true,
+      "detail": {
+        "state": "ready",
+        "btnHidden": true
+      }
+    },
+    "mic meter reads the fake mic": {
+      "pass": true,
+      "detail": 1
+    },
+    "count-in then recording": {
+      "pass": true,
+      "detail": {
+        "ci": "countin",
+        "rc": "recording"
+      }
+    },
+    "take captured (length matches record time, non-silent)": {
+      "pass": true,
+      "detail": {
+        "secs": 8.63,
+        "peak": 1,
+        "sr": 48000,
+        "n": 1,
+        "expected": 8.63
+      }
+    },
+    "take plays back over the beat (vocals stem muted)": {
+      "pass": true,
+      "detail": {
+        "state": "playing",
+        "playing": true,
+        "vocalsGain": 0,
+        "master": 0.11130264401435852
+      }
+    },
+    "SAVE WAV downloads a valid 16-bit mono WAV": {
+      "pass": true,
+      "detail": {
+        "name": "mesa-nights_barbie-is-a-bitch_take1.wav",
+        "bytes": 828826,
+        "riff": "RIFF",
+        "wave": "WAVE",
+        "ch": 1,
+        "rate": 48000,
+        "bits": 16,
+        "secs": 8.63
+      }
+    },
+    "mic denied shows a clear in-scene message": {
+      "pass": true,
+      "detail": {
+        "state": "denied",
+        "msg": "Mic is blocked. Exit VR, tap the lock icon next to the address, allow Microphone, then reload."
+      }
+    }
+  },
+  "beforeMic": {
+    "cls": "ready",
+    "status": "Almost ready95%",
+    "stop": "05 / 09 · The vocal booth",
+    "hidden": false
+  },
+  "song": [
+    "VOCALS",
+    "DRUMS",
+    "BASS",
+    "GUITAR",
+    "KEYS",
+    "OTHER"
+  ],
+  "pass": true
+}
