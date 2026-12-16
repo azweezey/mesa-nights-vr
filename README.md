@@ -62,11 +62,47 @@ record → take length matches, play-back over the beat, WAV header valid, mic-d
 (the 2D "Allow mic" button is the safe path), mic quality, and round-trip latency (use SYNC if takes sound late),
 and whether audio stays smooth at 72 fps on stop 4. Treat takes as scratch vocals. Keyboard (stretch goal) not built yet.
 
+## New (Dec 15 2026): playable drum kit (stop 4)
+Stand at the control-room spot and **snap-turn right twice (90°)**: the kit is beside the mixer, with its own recorder
+panel above it. Standing-height kit: snare, closed/open hi-hat, 2 toms, crash, ride, plus a kick drum.
+
+**Play it (controllers = sticks):** a stick sticks out of each controller (shown only at this stop). Swing it **down
+through a drum or cymbal**: harder swings are louder. One swing gives one hit (70 ms retrigger guard), and each hit
+buzzes that controller (haptics, if the browser supports it).
+- **Kick:** **right grip**, or **click either thumbstick**.
+- **Open hi-hat:** **hold the left grip** while hitting the hi-hat (like lifting the pedal). Let go and the next hit closes and chokes it.
+- **KIT ▼ / ▲** on the panel moves the whole kit down/up 5 cm at a time to fit your height.
+- Hand tracking isn't used for hitting (too laggy on Quest 2); the panel buttons still work with a pinch.
+- 2D page / desktop (drag to look right): **Space** or **B** kick · **F**/**J** snare · **H** hi-hat · **G** open hat ·
+  **T** tom 1 · **Y** tom 2 · **C** crash · **R** ride; clicking a pad also plays it.
+
+**Record drums:** **● REC** gives a 4-beat count-in, then the song plays the way the mixer is set (mute the song's own
+DRUMS stem on the mixer if you want only yours) and the kit's output is recorded, sample-locked to the beat (not the mic).
+**■ STOP REC** to stop. **▶ PLAY TAKE** plays your take with the song. **⤓ SAVE WAV** downloads
+`mesa-nights_<song>_drums_take<N>.wav` (16-bit, 48 kHz, stereo). **START −10s/+10s** chooses where in the song you start.
+The take also shows up on the mixer as the **DRUM TAKE** strip (fader, mute, solo, meter) and plays along whenever the
+song plays, so you can balance it. A new take replaces the old one.
+
+**Sounds:** all synthesized in the browser (Web Audio oscillators, filtered noise, pitch envelopes, rendered once with
+OfflineAudioContext when you reach the stop). No samples, so there are no third-party licenses. Each hit is one buffer
+started immediately on the audio clock.
+
+**Perf:** the kit is 4 merged meshes (shells, heads, cymbals, stands) + 1 instanced hit-glow + the panel (2) + 2 sticks.
+Stop 4 measured 101 draw calls from the default view (was 97).
+
+**Proof:** `node scripts/drums-test.mjs <url> proof/drums`: every key plays and the drum analyser moves, mouse clicks on
+pads, scripted downward swings through the real hit test (right pad, velocity, retrigger guard, slow/upward swings
+ignored), a fake XR controller with haptics + grip kick, record with REC clicked through the mouse ray, hits land in
+the take within 40 ms of when they were played, DRUM TAKE strip plays, WAV header valid. Screenshots in `proof/drums/`.
+
+**Untested until Josh plays it in the headset:** how the hit feel and stick length (38 cm) work, whether the kit height
+and spacing suit him standing (use KIT ▼▲), haptic strength, and controller-to-sound latency on Quest 2.
+
 ## What's at each stop
 1. **The entrance** · gold wire-lattice passage under the MESA NIGHTS wordmark; the front doors swing open after a moment.
 2. **Reception** · gold neon rings, the desk with a receptionist, MESA NIGHTS on the floor, the wall of framed records.
 3. **The hall** · records and Mesa Nights cover art along the hall.
-4. **The control room** · the working stem mixer, plus the hero console (61-key keyboard, faders, knobs, LED meter bridge, DAW screens, nearfields).
+4. **The control room** · the working stem mixer and a playable drum kit (turn right), plus the hero console (61-key keyboard, faders, knobs, LED meter bridge, DAW screens, nearfields).
 5. **The vocal booth** · the recorder panel, felt tiles, the nickel condenser in its spider mount, pop filter, headphones.
 6. **Marketing** · the screens with the single and the holiday album; the back wall slides open onto the venue.
 7. **The stage** · from an aisle in the seats: work lights, truss, line arrays and gear pop in, the arches light row by row, the crowd fills (about 14 s).
@@ -93,7 +129,7 @@ Live-site run, Dec 15 2026 (`proof/live/verify.json`, screenshots in `proof/live
 | 1 entrance (doors open) | 58 | 83k |
 | 2 reception | 78 | 121k |
 | 3 hall | 34 | 39k |
-| 4 control room | 97 (95 + mixer panel 2) | 68k |
+| 4 control room | 101 (95 + mixer panel 2 + drum kit, default view) | 69k |
 | 5 vocal booth | 70 (68 + recorder panel 2) | 140k |
 | 6 marketing (wall open) | 104 | 187k |
 | 7 stage (built) | 61 | 357k |

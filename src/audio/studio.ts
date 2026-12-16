@@ -19,9 +19,12 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
   const N = SONG.stems.length;
 
   // ================= mixer (control room) =================
-  const mixer = new Panel(1024, 640, 1.0, 2 * (N + 1) + 2, drawMixer);
+  const C = N + 2; // stems, DRUM TAKE, MASTER
+  const mixer = new Panel(1024, 640, 1.0, 2 * C + 2, drawMixer);
+  const stripAt = (k: number) => (k < N ? eng.strips[k] : k === N ? eng.take : null);
+  const hasDrumTake = () => !!eng.take?.buf;
   const FT = 305, FB = 575; // fader travel in canvas px
-  const sw = 960 / (N + 1);
+  const sw = 960 / C;
   const scrub: Ctl = { id: 'scrub', kind: 'hbar', x: 590, y: 98, w: 400, h: 52, enabled: () => eng.loadState === 'ready', onDrag: v => eng.seek(v * eng.duration) };
   const ready = () => eng.loadState === 'ready';
   mixer.ctls.push(
@@ -30,14 +33,14 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
     { id: 'restart', kind: 'button', x: 366, y: 92, w: 196, h: 62, enabled: ready, onPress: () => eng.restart() },
     scrub);
   const faderV = (py: number) => THREE.MathUtils.clamp((FB - py) / (FB - FT), 0, 1);
-  for (let k = 0; k <= N; k++) {
-    const x = 32 + k * sw, isM = k === N; const s = () => eng.strips[k];
+  for (let k = 0; k < C; k++) {
+    const x = 32 + k * sw, isM = k === C - 1; const s = () => stripAt(k)!; const en = k === N ? hasDrumTake : undefined;
     if (!isM) {
       const bw = (sw - 30) / 2;
-      mixer.ctls.push({ id: 'mute' + k, kind: 'button', x: x + 10, y: 238, w: bw, h: 46, onPress: () => { eng.ensureCtx(); s().mute = !s().mute; eng.applyGains(); eng.changed(); } });
-      mixer.ctls.push({ id: 'solo' + k, kind: 'button', x: x + 20 + bw, y: 238, w: bw, h: 46, onPress: () => { eng.ensureCtx(); s().solo = !s().solo; eng.applyGains(); eng.changed(); } });
+      mixer.ctls.push({ id: 'mute' + k, kind: 'button', x: x + 10, y: 238, w: bw, h: 46, enabled: en, onPress: () => { eng.ensureCtx(); s().mute = !s().mute; eng.applyGains(); eng.changed(); } });
+      mixer.ctls.push({ id: 'solo' + k, kind: 'button', x: x + 20 + bw, y: 238, w: bw, h: 46, enabled: en, onPress: () => { eng.ensureCtx(); s().solo = !s().solo; eng.applyGains(); eng.changed(); } });
     }
-    mixer.ctls.push({ id: 'fader' + k, kind: 'vfader', x: x + 6, y: FT - 16, w: sw * 0.6, h: FB - FT + 32, onDrag: v => { eng.ensureCtx(); if (isM) eng.masterFader = v; else eng.strips[k].fader = v; eng.applyGains(); mixer.dirty = true; } });
+    mixer.ctls.push({ id: 'fader' + k, kind: 'vfader', x: x + 6, y: FT - 16, w: sw * 0.6, h: FB - FT + 32, enabled: en, onDrag: v => { eng.ensureCtx(); if (isM) eng.masterFader = v; else s().fader = v; eng.applyGains(); mixer.dirty = true; } });
   }
   function drawMixer(p: Panel) {
     const g = p.g; eng.ensureCtx(); bg(p, 'CONTROL ROOM · STEM MIXER', SONG.title);
@@ -48,27 +51,29 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
     const st = eng.loadState === 'loading' ? 'Loading stems ' + Math.round(eng.loadPct * 100) + '%' : eng.loadState === 'error' ? 'Stems failed: ' + eng.loadError.slice(0, 48) : eng.loadState === 'idle' ? 'Stems load when you arrive' : eng.playing ? 'Playing · grab a fader and drag' : 'Ready · aim and pull the trigger';
     txt(g, st, 34, 180, '400 24px Outfit', eng.loadState === 'error' ? RED : 'rgba(245,240,232,0.85)');
     txt(g, clock(eng.position()) + ' / ' + clock(eng.duration), 990, 180, '400 24px Outfit', CREAM, 'right');
-    for (let k = 0; k <= N; k++) {
-      const x = 32 + k * sw, isM = k === N, s = eng.strips[k];
+    for (let k = 0; k < C; k++) {
+      const x = 32 + k * sw, isM = k === C - 1, s = stripAt(k)!, off = k === N && !hasDrumTake();
+      g.globalAlpha = off ? 0.3 : 1;
       if (k > 0) { g.fillStyle = 'rgba(245,197,107,0.18)'; g.fillRect(x, 205, 2, 410); }
-      txt(g, isM ? 'MASTER' : s.def.label, x + sw / 2, 218, '400 22px Cinzel', isM ? GOLD : s.def.color, 'center');
+      txt(g, isM ? 'MASTER' : s.def.label, x + sw / 2, 218, (sw < 130 ? '400 18px' : '400 22px') + ' Cinzel', isM ? GOLD : s.def.color, 'center');
       if (!isM) { button(p, c('mute' + k), 'M', { on: s.mute, color: RED }); button(p, c('solo' + k), 'S', { on: s.solo, color: GOLD }); }
       const tx = x + sw * 0.36; g.fillStyle = '#000'; rr(g, tx - 6, FT, 12, FB - FT, 6); g.fill();
       g.fillStyle = 'rgba(245,240,232,0.3)'; for (let t = 0; t <= 10; t++) g.fillRect(tx - 22, FT + (FB - FT) * t / 10, 8, 2);
       const mx = x + sw * 0.68; g.fillStyle = '#000'; rr(g, mx, FT, 24, FB - FT, 4); g.fill();
-      const v = isM ? eng.masterFader : s.fader; txt(g, Math.round(v * 100) + '%', tx, 604, '400 20px Outfit', p.hover === 'fader' + k ? GOLD : CREAM, 'center');
+      const v = isM ? eng.masterFader : s.fader; txt(g, off ? 'no take' : Math.round(v * 100) + '%', tx, 604, '400 20px Outfit', p.hover === 'fader' + k ? GOLD : CREAM, 'center');
+      g.globalAlpha = 1;
     }
   }
   /** Meters, knobs and playhead on the overlay (no canvas redraw). */
   function mixerBars() {
-    for (let k = 0; k <= N; k++) {
-      const x = 32 + k * sw, isM = k === N, lv = Math.min(1, isM ? eng.masterLevel : eng.strips[k]?.level ?? 0), v = isM ? eng.masterFader : eng.strips[k]?.fader ?? 0;
+    for (let k = 0; k < C; k++) {
+      const x = 32 + k * sw, isM = k === C - 1, st = stripAt(k), lv = Math.min(1, isM ? eng.masterLevel : st?.level ?? 0), v = isM ? eng.masterFader : st?.fader ?? 0;
       const h = (FB - FT - 4) * lv; mixer.bar(k, x + sw * 0.68 + 3, FB - 2 - h, 18, h, levelColor(lv));
-      mixer.bar(N + 1 + k, x + sw * 0.36 - 30, FB - v * (FB - FT) - 12, 60, 24, mixer.hover === 'fader' + k ? CREAM : GOLD);
+      mixer.bar(C + k, x + sw * 0.36 - 30, FB - v * (FB - FT) - 12, 60, 24, mixer.hover === 'fader' + k ? CREAM : GOLD);
     }
     const f = eng.duration ? eng.position() / eng.duration : 0;
-    mixer.bar(2 * (N + 1), scrub.x, scrub.y + 21, scrub.w * f, 10, GOLD);
-    mixer.bar(2 * (N + 1) + 1, scrub.x + scrub.w * f - 3, scrub.y + 6, 6, 40, CREAM);
+    mixer.bar(2 * C, scrub.x, scrub.y + 21, scrub.w * f, 10, GOLD);
+    mixer.bar(2 * C + 1, scrub.x + scrub.w * f - 3, scrub.y + 6, 6, 40, CREAM);
     mixer.commitBars();
   }
 
@@ -207,6 +212,7 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
   return {
     engine: eng, recorder: rec, booth, panels, mixer, boothPanel: bp, setStop, openMic,
     resume: () => eng.resume(),
+    addPanel(p: Panel) { panels.push(p); },
     /** Nearest panel hit for a ray, or null (used to keep the teleport arc off the panels). */
     pick(rc: THREE.Raycaster) { let best: { distance: number; panel: Panel; ctl: Ctl | null } | null = null; for (const p of panels) { const h = p.pick(rc); if (h && (!best || h.distance < best.distance)) best = { distance: h.distance, panel: p, ctl: h.ctl }; } return best; },
     beginHover() { hoverIds = []; },

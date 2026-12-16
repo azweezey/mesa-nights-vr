@@ -22,12 +22,18 @@ export class Engine {
   ensureCtx(): AudioContext {
     if (this.ctx) return this.ctx;
     const C = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new C({ latencyHint: 'interactive' }); this.ctx = ctx;
+    let ctx: AudioContext; try { ctx = new C({ latencyHint: 'interactive', sampleRate: 48000 }); } catch { ctx = new C({ latencyHint: 'interactive' }); } this.ctx = ctx;
     this.master = ctx.createGain(); this.masterAn = ctx.createAnalyser(); this.masterAn.fftSize = 2048;
     this.master.connect(this.masterAn); this.masterAn.connect(ctx.destination);
     this.strips = SONG.stems.map(def => { const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 2048; gain.connect(an); an.connect(this.master); return { def, buf: null, gain, an, fader: 0.8, mute: false, solo: false, level: 0, src: null }; });
+    { const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 2048; gain.connect(an); an.connect(this.master); this.take = { def: { id: 'drumtake', label: 'DRUM TAKE', file: '', color: '#ff5fa2' }, buf: null, gain, an, fader: 0.8, mute: false, solo: false, level: 0, src: null }; }
     this.applyGains(); return ctx;
   }
+  /** Recorded drum take, placed at song time 'offset'; plays with the stems and has its own mixer strip. */
+  take: Strip | null = null; takeOffset = 0; takeOff = false;
+  setTake(buf: AudioBuffer | null, offset: number) { this.ensureCtx(); this.take!.buf = buf; this.takeOffset = offset; this.applyGains(); this.changed(); }
+  setTakeOff(v: boolean) { this.takeOff = v; this.applyGains(); }
+  private all(): Strip[] { return this.take ? [...this.strips, this.take] : this.strips; }
   /** Audio may only start after a user gesture (a click, a trigger pull, Enter VR). */
   resume() { const c = this.ensureCtx(); if (c.state === 'suspended') c.resume().catch(() => {}); }
 
@@ -52,8 +58,8 @@ export class Engine {
   }
 
   applyGains() {
-    if (!this.ctx) return; const t = this.ctx.currentTime, anySolo = this.strips.some(s => s.solo);
-    for (const s of this.strips) { const on = !s.mute && (!anySolo || s.solo) && !(this.vocalsOff && s.def.vocal); s.gain.gain.setTargetAtTime(on ? s.fader * s.fader : 0, t, 0.015); }
+    if (!this.ctx) return; const t = this.ctx.currentTime, anySolo = this.all().some(s => s.solo && (s !== this.take || !!s.buf));
+    for (const s of this.all()) { const on = !s.mute && (!anySolo || s.solo) && !(this.vocalsOff && s.def.vocal) && !(s === this.take && (this.takeOff || !s.buf)); s.gain.gain.setTargetAtTime(on ? s.fader * s.fader : 0, t, 0.015); }
     this.master.gain.setTargetAtTime(this.masterFader * this.masterFader, t, 0.015);
   }
   position() { return this.playing && this.ctx ? Math.min(this.duration, this.offset + Math.max(0, this.ctx.currentTime - this.startCtx)) : this.offset; }
@@ -62,6 +68,8 @@ export class Engine {
     if (this.loadState !== 'ready' || !this.ctx) return; this.stopSources();
     from = Math.max(0, Math.min(from, this.duration - 0.05));
     for (const s of this.strips) { const src = this.ctx.createBufferSource(); src.buffer = s.buf; src.connect(s.gain); src.start(when, from); s.src = src; }
+    const tk = this.take;
+    if (tk && tk.buf) { const pos = from - this.takeOffset; if (pos < tk.buf.duration) { const src = this.ctx.createBufferSource(); src.buffer = tk.buf; src.connect(tk.gain); src.start(pos >= 0 ? when : when - pos, Math.max(0, pos)); tk.src = src; } }
     const first = this.strips[0].src!; first.onended = () => { if (this.strips[0].src === first && this.playing) { this.playing = false; this.offset = 0; this.changed(); } };
     this.offset = from; this.startCtx = when; this.playing = true; this.changed();
   }
@@ -71,12 +79,12 @@ export class Engine {
   stop() { this.stopSources(); this.playing = false; this.offset = 0; this.changed(); }
   restart() { this.offset = 0; this.play(); }
   seek(t: number) { t = Math.max(0, Math.min(t, this.duration)); if (this.playing) this.startAt(this.ctx!.currentTime + 0.03, t); else { this.offset = t; this.changed(); } }
-  private stopSources() { for (const s of this.strips) { if (s.src) { s.src.onended = null; try { s.src.stop(); } catch { /* not started */ } s.src.disconnect(); s.src = null; } } }
+  private stopSources() { for (const s of this.all()) { if (s.src) { s.src.onended = null; try { s.src.stop(); } catch { /* not started */ } s.src.disconnect(); s.src = null; } } }
   setVocalsOff(v: boolean) { this.vocalsOff = v; this.applyGains(); }
   /** Cheap peak meters (called a few times a second, not per sample). */
   meter() {
     if (!this.ctx) return;
-    for (const s of this.strips) s.level = Math.max(peak(s.an), s.level * 0.8);
+    for (const s of this.all()) s.level = Math.max(peak(s.an), s.level * 0.8);
     this.masterLevel = Math.max(peak(this.masterAn), this.masterLevel * 0.8);
   }
 }
@@ -152,12 +160,13 @@ export class Recorder {
   }
 }
 
-/** 16-bit PCM mono WAV. */
-export function wav(samples: Float32Array, rate: number): Blob {
-  const b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
+/** 16-bit PCM WAV: one array = mono, two = stereo (interleaved). */
+export function wav(input: Float32Array | Float32Array[], rate: number): Blob {
+  const chs = Array.isArray(input) ? input : [input], nc = chs.length, n = chs[0].length, bytes = n * nc * 2;
+  const b = new ArrayBuffer(44 + bytes), v = new DataView(b);
   const s = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-  s(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  s(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2 * nc, true); v.setUint16(32, 2 * nc, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, bytes, true);
+  let o = 44; for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) { const x = Math.max(-1, Math.min(1, chs[c][i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; }
   return new Blob([b], { type: 'audio/wav' });
 }
