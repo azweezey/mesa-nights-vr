@@ -11,6 +11,7 @@ import { STOPS } from './stops';
 import { SPOTS, VISIBLE, ZONE, RAMPS } from './camera';
 import { optimizeRoom, syncMaterials, type OptStats } from './optimize';
 import { makeCard, makeButton, type Button } from './ui';
+import { createStudioAudio } from './audio/studio';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (id: string) => document.getElementById(id)!;
@@ -110,6 +111,8 @@ async function boot() {
 
 // ---------- in-world UI (rides on the rig) ----------
 const ui = new THREE.Group(); rig.add(ui);
+// stem mixer (stop 4) + vocal booth recorder (stop 5); audio loads lazily when you reach them
+const audio = createStudioAudio(scene, SPOTS);
 let cards: THREE.Mesh[] = [];
 const prevBtn = makeButton('PREVIOUS', -1, () => go(stop - 1));
 const nextBtn = makeButton('NEXT STOP', 1, () => go(stop + 1));
@@ -139,7 +142,7 @@ function placeAt(i: number) {
   if (z.spot) { sun.color.set(z.spot.color); sun.position.set(...z.spot.pos); sun.target.position.set(...z.spot.target); sun.intensity = 1.3; } else sun.intensity = 0.6;
   cards.forEach((c, k) => (c.visible = k === i));
   prevBtn.setEnabled(i > 0); nextBtn.setEnabled(i < STOPS.length - 1);
-  stop = i; arrivedAt = clockT;
+  stop = i; arrivedAt = clockT; audio.setStop(s.id);
   const r = RAMPS[s.id]; p = s.id === 'show' ? Math.max(p, r.from) : r.from;
   $('stopname').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(STOPS.length).padStart(2, '0') + ' · ' + s.room;
   ($('prev') as HTMLButtonElement).disabled = i === 0; ($('next') as HTMLButtonElement).disabled = i === STOPS.length - 1;
@@ -174,7 +177,7 @@ function snapTurn(dir: number) {
 }
 
 // ---------- XR input: controllers + hands ----------
-interface Hand { ctrl: THREE.XRTargetRaySpace; ray: THREE.Line; source: XRInputSource | null; aiming: boolean; stickAim: boolean; turned: boolean; hover: Button | null; ab: boolean[]; }
+interface Hand { idx: number; onPanel: boolean; ctrl: THREE.XRTargetRaySpace; ray: THREE.Line; source: XRInputSource | null; aiming: boolean; stickAim: boolean; turned: boolean; hover: Button | null; ab: boolean[]; }
 const raycaster = new THREE.Raycaster();
 const arcPts = new Float32Array(40 * 3);
 const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPts, 3));
@@ -188,11 +191,12 @@ const hands: Hand[] = [0, 1].map(i => {
   const grip = renderer.xr.getControllerGrip(i); rig.add(grip);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.12), new THREE.MeshLambertMaterial({ color: '#1b2236' })); body.position.z = 0.03; grip.add(body);
   const xhand = renderer.xr.getHand(i); rig.add(xhand); xhand.add(handFactory.createHandModel(xhand, 'spheres'));
-  const h: Hand = { ctrl, ray, source: null, aiming: false, stickAim: false, turned: false, hover: null, ab: [false, false] };
+  const h: Hand = { idx: i, onPanel: false, ctrl, ray, source: null, aiming: false, stickAim: false, turned: false, hover: null, ab: [false, false] };
   ctrl.addEventListener('connected', e => { h.source = (e as unknown as { data: XRInputSource }).data; ray.visible = true; body.visible = !h.source.hand; });
   ctrl.addEventListener('disconnected', () => { h.source = null; ray.visible = false; h.aiming = false; });
-  ctrl.addEventListener('selectstart', () => { if (h.hover) { if (h.hover.enabled) h.hover.action(); } else h.aiming = true; });
-  ctrl.addEventListener('selectend', () => { if (h.aiming && target.valid && activeAim === h) teleportTo(target.point.clone()); h.aiming = false; });
+  const pressPanel = () => { ctrl.getWorldPosition(origin); ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q); raycaster.set(origin, dir); raycaster.far = 4; return audio.press('hand' + i, raycaster); };
+  ctrl.addEventListener('selectstart', () => { audio.resume(); if (h.hover) { if (h.hover.enabled) h.hover.action(); } else if (!pressPanel()) h.aiming = true; });
+  ctrl.addEventListener('selectend', () => { audio.release('hand' + i); if (h.aiming && target.valid && activeAim === h) teleportTo(target.point.clone()); h.aiming = false; });
   return h;
 });
 const target = { valid: false, point: new THREE.Vector3() };
@@ -214,15 +218,19 @@ function aimArc(h: Hand) {
 }
 
 function xrInput() {
-  activeAim = null;
+  activeAim = null; audio.beginHover();
   for (const h of hands) {
     if (!h.source) continue;
     // hover the buttons
     h.ctrl.getWorldPosition(origin); h.ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q);
     raycaster.set(origin, dir); raycaster.far = 4;
     const hit = raycaster.intersectObjects(buttons.map(b => b.mesh), false)[0];
-    h.hover = hit ? buttons.find(b => b.mesh === hit.object) ?? null : null;
-    h.ray.scale.z = hit ? hit.distance : 3;
+    const ph = audio.hoverWith(raycaster);
+    const btnFirst = !!hit && (!ph || hit.distance <= ph.distance);
+    h.hover = btnFirst ? buttons.find(b => b.mesh === hit.object) ?? null : null;
+    h.onPanel = !btnFirst && !!ph;
+    if (audio.dragging('hand' + h.idx)) audio.drag('hand' + h.idx, raycaster);
+    h.ray.scale.z = btnFirst ? hit.distance : ph ? ph.distance : 3;
     const gp = h.source.gamepad;
     if (gp) {
       const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] ?? 0, ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] ?? 0;
@@ -234,6 +242,7 @@ function xrInput() {
     }
     if ((h.aiming || h.stickAim) && !activeAim) activeAim = h;
   }
+  audio.endHover();
   for (const b of buttons) b.setHover(hands.some(h => h.hover === b));
   if (activeAim && !busy) aimArc(activeAim); else { arc.visible = false; marker.visible = false; if (!activeAim) target.valid = false; }
   activeAimLast = activeAim;
@@ -243,14 +252,17 @@ let activeAimLast: Hand | null = null;
 // ---------- desktop preview: drag to look, buttons / arrow keys to change stop ----------
 let yaw = 0, pitch = 0, dragging = false, lx = 0, ly = 0;
 function applyLook() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
-canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointerup', () => (dragging = false));
-canvas.addEventListener('pointermove', e => { if (!dragging || renderer.xr.isPresenting) return; yaw += (e.clientX - lx) * 0.004; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - ly) * 0.004, -1.2, 1.2); lx = e.clientX; ly = e.clientY; applyLook(); });
+const mouseRay = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); raycaster.far = 10; return raycaster; };
+canvas.addEventListener('pointerdown', e => { audio.resume(); if (!renderer.xr.isPresenting && audio.press('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; } dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', () => { audio.release('mouse'); dragging = false; });
+canvas.addEventListener('pointermove', e => {
+  if (!renderer.xr.isPresenting) { if (audio.dragging('mouse')) { audio.drag('mouse', mouseRay(e)); return; } if (!dragging) { audio.beginHover(); audio.hoverWith(mouseRay(e)); audio.endHover(); } }
+  if (!dragging || renderer.xr.isPresenting) return; yaw += (e.clientX - lx) * 0.004; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - ly) * 0.004, -1.2, 1.2); lx = e.clientX; ly = e.clientY; applyLook(); });
 $('prev').addEventListener('click', () => go(stop - 1));
 $('next').addEventListener('click', () => go(stop + 1));
 addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(stop + 1); if (e.key === 'ArrowLeft') go(stop - 1); });
 btnRow.visible = false; // the in-world buttons are for the headset; desktop uses the HTML ones
-renderer.xr.addEventListener('sessionstart', () => { document.body.classList.add('in-vr'); btnRow.visible = true; });
+renderer.xr.addEventListener('sessionstart', () => { audio.resume(); document.body.classList.add('in-vr'); btnRow.visible = true; });
 renderer.xr.addEventListener('sessionend', () => { document.body.classList.remove('in-vr'); camera.position.set(0, 1.6, 0); btnRow.visible = false; placeAt(stop); });
 
 // ---------- loop ----------
@@ -261,6 +273,7 @@ function frame(time?: number) {
   roomGroups.forEach((g, k) => { if (g.visible) roomUpdates[k]?.(p, clockT, dt); });
   syncMaterials();
   if (renderer.xr.isPresenting) xrInput();
+  audio.tick(clockT);
   renderer.render(scene, camera);
 }
 
@@ -278,6 +291,7 @@ boot()
     // the rest of the label builds in the background, one room per idle slot
     (async () => { for (let i = 0; i < ROOMS.length; i++) { await new Promise(res => setTimeout(res, 120)); await buildRoom(i); } W.__allRoomsBuilt = true; W.__timing!['allRooms'] = Math.round(performance.now() - T0); })()
       .catch(e => showError('Could not build a room.', e));
+    (window as unknown as { __audio: object }).__audio = audio;
     (window as unknown as { __vr: object }).__vr = {
       stops: STOPS.map(s => s.id), optStats,
       /** QA: jump to stop i with its arrival animation finished, draw one frame, and report render stats. */
@@ -293,6 +307,8 @@ boot()
         return out.sort((a, b) => b.tris - a.tris).slice(0, 12);
       },
       resume() { renderer.setAnimationLoop(frame); },
+      /** QA: screen pixel of an audio control, so tests click it through the real mouse-ray path. */
+      ctlScreen(panel: 'mixer' | 'booth', id: string, fx = 0.5, fy = 0.5) { const w = audio.ctlWorld(panel, id, fx, fy).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (w.x + 1) / 2 * r.width, y: r.top + (1 - w.y) / 2 * r.height }; },
     };
   })
   .catch(err => showError('Could not load the scene.', err));

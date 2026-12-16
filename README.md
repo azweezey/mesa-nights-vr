@@ -23,12 +23,51 @@ Each stop shows a title card (Cinzel eyebrow, Playfair Display italic headline, 
 Desktop / no headset: a 3D preview. Drag to look; ◀ ▶ or arrow keys change stops. The **Enter VR** button is three.js's
 VRButton: `requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'layers', 'hand-tracking'] })`.
 
+## New (Dec 15 2026): working control room + vocal booth (phase 1 audio)
+Plain Web Audio, no libraries, no server. Song: **Barbie Is a Bitch** (Josh's Suno stems, bundled into 6 channels).
+Stems load only when you reach stop 4 or 5 (12.7 MB total, 6 × AAC 128 kbps stereo .m4a, 2:53).
+
+**Stop 4 · control room (stem mixer panel, in front of the console)**
+- **▶ PLAY / ❚❚ PAUSE**, **■ STOP** (back to 0:00), **⟲ RESTART**; the gold bar is a **scrub bar** (point, hold trigger, slide).
+- One strip per stem (VOCALS, DRUMS, BASS, GUITAR, KEYS, OTHER) + MASTER: point at a **fader**, hold the trigger and move
+  up/down; **M** = mute, **S** = solo (several solos stack). Live peak meters next to each fader.
+- Hands: point and **pinch** works the same as the trigger (the Quest Browser turns a pinch into a select).
+
+**Stop 5 · vocal booth (recorder panel, to the right of the mic)**
+- Allow the mic first: on the 2D page tap **Allow mic for the vocal booth** (top right) before **Enter VR**, or tap
+  **ALLOW MIC** on the panel. If you block it, the panel says so in red and tells you how to allow it.
+- **● REC**: 4-beat count-in (clicks), then the instrumental plays (vocal stem muted) and your take records. Pull
+  **■ STOP REC** to stop (it also stops at the end of the song).
+- **▶ PLAY TAKE**: your take over the beat. **■ STOP** stops anything.
+- **⤓ SAVE WAV**: downloads `mesa-nights_<song>_take<N>.wav` (16-bit mono, 48 kHz) to Downloads, ready for SongCraft
+  (tag it "human vocal").
+- **START −10s / +10s**: where in the song the take starts. **SYNC −10 / +10 ms**: shifts the take earlier/later if it
+  sounds late (applies to playback and to the saved WAV). **ECHO CANCEL ON/OFF**: on keeps the beat out of the take when
+  you're on the Quest speakers; turn it off with headphones for a cleaner vocal.
+- Mic level and beat level meters.
+
+**Swap the song (one line):** stems go in `public/audio/<slug>/` (`vocals.m4a` etc., names listed in
+`src/audio/song.ts`), then change `export const CURRENT_SONG = 'barbie-is-a-bitch';` in `src/audio/song.ts`.
+Show Me on the Floor is already there as the alternate (`'show-me-on-the-floor'`, 4 stems split on the box with
+Demucs, MIT, 9.3 MB). Rebuild + deploy (see Build). Encode new stems with
+`ffmpeg -i stem.wav -c:a aac -b:a 128k -movflags +faststart <id>.m4a`. Only Josh's own Mesa Nights tracks.
+Masters (WAV) never go in the repo (`*.wav` and `private-audio/` are gitignored).
+
+**Proof:** `node scripts/audio-test.mjs <url> proof/audio` (headless Chromium, fake mic, Quest-missing APIs deleted):
+stems decode, PLAY via the real mouse ray, fader/mute/solo change the gains, scrub, every meter moves, count-in →
+record → take length matches, play-back over the beat, WAV header valid, mic-denied message. Report + screenshots in
+`proof/audio/`.
+
+**Untested until Josh tries it in the headset:** whether the Quest 2 allows the mic *inside* an immersive-vr session
+(the 2D "Allow mic" button is the safe path), mic quality, and round-trip latency (use SYNC if takes sound late),
+and whether audio stays smooth at 72 fps on stop 4. Treat takes as scratch vocals. Keyboard (stretch goal) not built yet.
+
 ## What's at each stop
 1. **The entrance** · gold wire-lattice passage under the MESA NIGHTS wordmark; the front doors swing open after a moment.
 2. **Reception** · gold neon rings, the desk with a receptionist, MESA NIGHTS on the floor, the wall of framed records.
 3. **The hall** · records and Mesa Nights cover art along the hall.
-4. **The control room** · the hero console (61-key keyboard, faders, knobs, LED meter bridge, DAW screens, nearfields).
-5. **The vocal booth** · felt tiles, the nickel condenser in its spider mount, pop filter, headphones.
+4. **The control room** · the working stem mixer, plus the hero console (61-key keyboard, faders, knobs, LED meter bridge, DAW screens, nearfields).
+5. **The vocal booth** · the recorder panel, felt tiles, the nickel condenser in its spider mount, pop filter, headphones.
 6. **Marketing** · the screens with the single and the holiday album; the back wall slides open onto the venue.
 7. **The stage** · from an aisle in the seats: work lights, truss, line arrays and gear pop in, the arches light row by row, the crowd fills (about 14 s).
 8. **Showtime** · stage lit, crowd in, from a lower aisle.
@@ -44,7 +83,7 @@ VRButton: `requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'b
 - **Polycount:** Poly Haven GLBs simplified with meshoptimizer and textures cut to 512 px (`scripts/simplify-models.sh`, originals in `models-src/`): potted plant 70k → 8k tris, flood lights 64k → 10k. Booth felt tiles are flat boxes instead of rounded (300 → 12 tris × 504). Crowd cut from 720 to 100 figures.
 - **Stage orbit** → the stage builds itself in place while you stand in the seats.
 - **Album links** can't be clicked inside VR (that would exit the session); they're listed on the last card.
-- No audio in v1. Photoreal Joshua/Bree keyframes from the video version are not used.
+- Audio: only stops 4 and 5 (see above). Photoreal Joshua/Bree keyframes from the video version are not used.
 
 ## Numbers (headless Chromium, SwiftShader, desktop camera at each stop, per eye)
 Live-site run, Dec 15 2026 (`proof/live/verify.json`, screenshots in `proof/live/`):

@@ -18,3 +18,8 @@ body.ready .status { display: none; }
 body:not(.ready) .stops, body:not(.ready) .hint { visibility: hidden; }
 .status.error { display: block !important; place-items: unset; white-space: pre-wrap; text-align: left; font-family: Outfit, system-ui, sans-serif; letter-spacing: 0; font-size: 15px; color: #f5f0e8; background: rgba(5,8,20,.94); padding: 28px; overflow: auto; pointer-events: auto; z-index: 50; }
 .status .pct { display: block; margin-top: 10px; font-size: 13px; opacity: .8; }
+
+.micbtn { position: fixed; right: 18px; top: 18px; z-index: 5; display: none; background: var(--night); color: var(--gold); border: 2px solid var(--gold); border-radius: 999px; padding: 10px 18px; font: 600 14px Outfit, sans-serif; letter-spacing: .04em; cursor: pointer; }
+body.ready .micbtn:not([hidden]) { display: block; }
+body.in-vr .micbtn { display: none !important; }
+.micbtn:hover { background: var(--gold); color: var(--night); }
