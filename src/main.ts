@@ -325,8 +325,8 @@ boot()
       toScreen(p: { x: number; y: number; z: number }) { const w = new THREE.Vector3(p.x, p.y, p.z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (w.x + 1) / 2 * r.width, y: r.top + (1 - w.y) / 2 * r.height, onScreen: Math.abs(w.x) < 1 && Math.abs(w.y) < 1 && w.z < 1 }; },
       /** QA / desktop: turn the preview camera (degrees, relative to the stop's facing). */
       /** QA: turn the desktop camera to face a world point. */
-      face(p: { x: number; y: number; z: number }) { const c = new THREE.Vector3(); camera.getWorldPosition(c); const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; yaw = Math.atan2(-dx, -dz) - rig.rotation.y; pitch = Math.atan2(dy, Math.hypot(dx, dz)); applyLook(); },
-      look(yawDeg: number, pitchDeg: number) { yaw = yawDeg * Math.PI / 180; pitch = pitchDeg * Math.PI / 180; applyLook(); },
+      face(p: { x: number; y: number; z: number }) { const c = new THREE.Vector3(); camera.getWorldPosition(c); const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; yaw = Math.atan2(-dx, -dz) - rig.rotation.y; pitch = Math.atan2(dy, Math.hypot(dx, dz)); applyLook(); rig.updateMatrixWorld(true); },
+      look(yawDeg: number, pitchDeg: number) { yaw = yawDeg * Math.PI / 180; pitch = pitchDeg * Math.PI / 180; applyLook(); rig.updateMatrixWorld(true); },
       /** QA: the THREE namespace's Vector3, for scripted stick swings. */
       vec: (x: number, y: number, z: number) => new THREE.Vector3(x, y, z),
       /** QA: screen pixel of an audio control, so tests click it through the real mouse-ray path. */
