@@ -329,7 +329,7 @@ export function createRightsOffice(scene: THREE.Scene, audio: StudioAudio, getHe
       const names = gaps.slice(0, 4).map(t => t.title).join(', ');
       return {
         label: 'Flag gaps',
-        text: sum.withGaps + ' of ' + sum.total + ' tracks have open gaps: ' + sum.missingMlc + ' missing MLC, ' + sum.missingBmi + ' missing BMI, and ' + sum.missingCid + ' missing Content ID. Top gaps include ' + names + '.',
+        text: sum.withGaps + ' of ' + sum.total + ' tracks have open gaps: ' + sum.pendingMlc + ' with MLC pending, ' + sum.bmiPending + ' with BMI pending, ' + sum.missingBmi + ' missing BMI, ' + sum.pendingSplits + ' with open splits notes, and ' + sum.missingCid + ' without confirmed Content ID. Examples: ' + names + '.',
       };
     }
     if (kind === 'sync') {
@@ -337,7 +337,9 @@ export function createRightsOffice(scene: THREE.Scene, audio: StudioAudio, getHe
       const selNote = sel ? (sel.cleared ? ' Selected track ' + sel.title + ' is cleared.' : ' Selected track ' + sel.title + ' is blocked: ' + sel.gaps[0] + '.') : '';
       return {
         label: 'Cleared for sync?',
-        text: 'Only ' + sum.cleared + ' track is cleared for Sync Pitch right now: ' + clearedNames + '. Sync Pitch never pitches uncleared tracks.' + selNote,
+        text: (sum.cleared === 0
+          ? 'No tracks are cleared for Sync Pitch yet. ' + sum.blockedOnlyByContentId + ' track' + (sum.blockedOnlyByContentId === 1 ? ' is' : 's are') + ' clear on splits, BMI and MLC, but Content ID is not confirmed in the rights workbooks.'
+          : sum.cleared + (sum.cleared === 1 ? ' track is' : ' tracks are') + ' cleared for Sync Pitch: ' + clearedNames + '.') + ' Sync Pitch never pitches uncleared tracks.' + selNote,
       };
     }
     if (kind === 'splits') {
@@ -348,7 +350,7 @@ export function createRightsOffice(scene: THREE.Scene, audio: StudioAudio, getHe
     }
     return {
       label: 'Summary',
-      text: 'Catalog has ' + sum.total + ' releases from your Google Drive Release Tracker: ' + sum.cleared + ' fully cleared (' + (cleared[0]?.title ?? 'none') + ') and ' + sum.withGaps + ' awaiting registrations. Clear MLC first to unlock 4 more tracks fast.',
+      text: 'Your registered catalog has ' + sum.total + ' songs: ' + sum.bmiRegistered + ' registered at BMI, ' + sum.mlcRegistered + ' registered at the MLC, and ' + sum.cleared + ' fully cleared. ' + sum.withGaps + ' still have gaps. Confirming Content ID and finishing MLC approvals are the biggest blockers.',
     };
   }
 

@@ -58,46 +58,61 @@ ok('Stop 6 is "rights" at index 5', stop6.idx === 5 && stop6.state.visible, { id
 ok('Stop 6 draw calls < 100 (Quest 2 budget)', stop6.s.calls < 100, stop6.s);
 
 // 3. Catalog + initial ALL view
-ok('Loaded real Google Drive catalog (8 tracks: 1 cleared, 7 with gaps)',
-  stop6.state.summary.total === 8 && stop6.state.summary.cleared === 1 && stop6.state.summary.withGaps === 7 && stop6.state.isSampleData === false,
-  stop6.state.summary);
-ok('Initial ALL view shows 5 rows on page 1 with BMI/MLC/Content ID and CLEARED/NOT CLEARED status',
-  stop6.state.filter === 'all' && stop6.state.page === 0 && stop6.state.visibleRows.length === 5 &&
-  stop6.state.visibleRows[0].cleared === true && stop6.state.visibleRows[1].cleared === false &&
-  stop6.state.visibleRows[0].bmi === 'Registered' && stop6.state.visibleRows[0].mlc === 'Registered' && stop6.state.visibleRows[0].contentId === 'Active',
+const S = stop6.state.summary;
+ok('Loaded registered catalog workbook (20 songs: 0 cleared, 20 with gaps)',
+  S.total === 20 && S.cleared === 0 && S.withGaps === 20 && stop6.state.isSampleData === false && /Registered Catalog/.test(stop6.state.source),
+  S);
+ok('Gap breakdown matches workbook: 18 BMI registered, 1 BMI pending, 1 BMI missing, 1 MLC registered, 19 MLC pending, 5 open splits notes, 20 Content ID not confirmed',
+  S.bmiRegistered === 18 && S.bmiPending === 1 && S.missingBmi === 1 && S.mlcRegistered === 1 && S.pendingMlc === 19 && S.pendingSplits === 5 && S.missingCid === 20,
+  S);
+ok('Initial ALL view shows 5 rows on page 1 of 4 with BMI/MLC/Content ID and NOT CLEARED status',
+  stop6.state.filter === 'all' && stop6.state.page === 0 && stop6.state.pageCount === 4 && stop6.state.visibleRows.length === 5 &&
+  stop6.state.visibleRows.every(r => r.cleared === false) &&
+  stop6.state.visibleRows[0].title === 'Mesa Nights' && stop6.state.visibleRows[0].bmi === 'Registered' && stop6.state.visibleRows[0].mlc === 'Registered' && stop6.state.visibleRows[0].contentId === 'Pending',
   stop6.state.visibleRows);
 
-// 4. Pagination via real mouse ray
-await clickRights('wall', 'page-next');
-const p2 = await page.evaluate(() => window.__rights.getState());
-ok('NEXT button advances to page 2 (3 remaining rows)', p2.page === 1 && p2.visibleRows.length === 3, { page: p2.page, count: p2.visibleRows.length });
-
-await clickRights('wall', 'page-prev');
+// 4. Pagination via real mouse ray: walk all 4 pages and collect every row
+const seen = stop6.state.visibleRows.map(r => r.title + '|' + r.id);
+const pagesSeen = [stop6.state.visibleRows.length];
+for (let k = 0; k < 3; k++) {
+  await clickRights('wall', 'page-next');
+  const st = await page.evaluate(() => window.__rights.getState());
+  pagesSeen.push(st.visibleRows.length);
+  seen.push(...st.visibleRows.map(r => r.title + '|' + r.id));
+}
+const pLast = await page.evaluate(() => window.__rights.getState());
+ok('NEXT walks pages 1-4 (5 + 5 + 5 + 5 rows) and reaches all 20 distinct songs',
+  pLast.page === 3 && JSON.stringify(pagesSeen) === '[5,5,5,5]' && new Set(seen).size === 20,
+  { pagesSeen, distinct: new Set(seen).size, last: pLast.visibleRows.map(r => r.title) });
+await page.screenshot({ path: out + '/rights-wall-page4.png' });
+for (let k = 0; k < 3; k++) await clickRights('wall', 'page-prev');
 const p1 = await page.evaluate(() => window.__rights.getState());
-ok('PREV button returns to page 1 (5 rows)', p1.page === 0 && p1.visibleRows.length === 5, { page: p1.page, count: p1.visibleRows.length });
+ok('PREV returns to page 1 (5 rows)', p1.page === 0 && p1.visibleRows.length === 5, { page: p1.page, count: p1.visibleRows.length });
 
 // 5. Filter buttons via real mouse ray
 await clickRights('wall', 'filter-cleared');
 const fCleared = await page.evaluate(() => window.__rights.getState());
-ok('CLEARED filter shows only cleared tracks (1: Mesa Nights)',
-  fCleared.filter === 'cleared' && fCleared.visibleRows.length === 1 && fCleared.visibleRows[0].title === 'Mesa Nights' && fCleared.visibleRows.every(r => r.cleared),
+ok('CLEARED filter shows only cleared tracks (0 right now) and never an uncleared row',
+  fCleared.filter === 'cleared' && fCleared.visibleRows.length === 0 && fCleared.visibleRows.every(r => r.cleared),
   fCleared.visibleRows);
+await page.screenshot({ path: out + '/rights-filter-cleared.png' });
 
 await clickRights('wall', 'filter-gaps');
 const fGaps = await page.evaluate(() => window.__rights.getState());
-ok('GAPS ONLY filter shows only tracks with gaps (5 on page 1, 2 pages)',
-  fGaps.filter === 'gaps' && fGaps.visibleRows.length === 5 && fGaps.pageCount === 2 && fGaps.visibleRows.every(r => !r.cleared),
+ok('GAPS ONLY filter shows only tracks with gaps (5 on page 1, 4 pages)',
+  fGaps.filter === 'gaps' && fGaps.visibleRows.length === 5 && fGaps.pageCount === 4 && fGaps.visibleRows.every(r => !r.cleared),
   { len: fGaps.visibleRows.length, pages: fGaps.pageCount });
 
 await clickRights('wall', 'filter-all');
 const fAll = await page.evaluate(() => window.__rights.getState());
-ok('ALL filter restores full catalog view', fAll.filter === 'all' && fAll.visibleRows.length === 5, { len: fAll.visibleRows.length });
+ok('ALL filter restores full catalog view', fAll.filter === 'all' && fAll.visibleRows.length === 5 && fAll.pageCount === 4, { len: fAll.visibleRows.length });
 
-// 6. Select row 1 (@2AM) -> updates Track Inspector
+// 6. Select row 1 (@ 2AM) -> updates Track Inspector
 await clickRights('wall', 'row-1');
 const sel = await page.evaluate(() => window.__rights.getState());
-ok('Clicking a track row updates Track Inspector (@2AM with Missing MLC gap)',
-  sel.selectedId === '2am' && sel.selectedTrack?.title === '@2AM' && sel.selectedTrack?.cleared === false && sel.selectedTrack?.gaps.includes('Missing MLC registration'),
+ok('Clicking a track row updates Track Inspector (@ 2AM with MLC pending + BMI split fix gaps)',
+  sel.selectedId === '2am' && sel.selectedTrack?.title === '@ 2AM' && sel.selectedTrack?.cleared === false &&
+  sel.selectedTrack?.gaps.includes('MLC registration pending') && sel.selectedTrack?.gaps.includes('BMI publisher split fix pending'),
   sel.selectedTrack);
 
 // Screenshot 1: Rights Wall Board + Gate Plaque + Track Inspector
@@ -119,7 +134,7 @@ for (let i = 0; i < 10; i++) {
 }
 const afterNpc = await page.evaluate(() => window.__rights.getState().npc);
 ok('Rights Officer prompt opens speech bubble with catalog-derived gap answer',
-  afterNpc.bubbleVisible === true && afterNpc.answer.includes('7 of 8') && afterNpc.answer.includes('MLC'),
+  afterNpc.bubbleVisible === true && afterNpc.answer.includes('20 of 20') && afterNpc.answer.includes('19 with MLC pending'),
   afterNpc);
 ok('Rights Officer turns toward user and animates jaw while speaking',
   Math.abs(afterNpc.yaw - beforeNpc.yaw) > 0.01 || Math.abs(afterNpc.targetYaw - beforeNpc.baseYaw) > 0.01,
@@ -133,8 +148,8 @@ await page.screenshot({ path: out + '/rights-npc.png' });
 // Check other prompts
 await clickRights('npc', 'npc-sync');
 const syncAns = await page.evaluate(() => window.__rights.getState().npc.answer);
-ok('"Cleared for sync?" answers with cleared track (Mesa Nights) and sync gate rule',
-  syncAns.includes('Mesa Nights') && syncAns.toLowerCase().includes('sync'),
+ok('"Cleared for sync?" answers that no track is cleared yet, names the Content ID blocker, and states the sync gate rule',
+  syncAns.includes('No tracks are cleared') && syncAns.includes('Content ID') && syncAns.includes('never pitches uncleared'),
   syncAns);
 
 await clickRights('npc', 'npc-splits');
@@ -142,6 +157,12 @@ const splitsAns = await page.evaluate(() => window.__rights.getState().npc.answe
 ok('"Splits rule" states read-only Josh gate + paid Suno / Mesa Nights Productions LLC',
   splitsAns.includes('only Josh') && splitsAns.includes('Mesa Nights Productions LLC'),
   splitsAns);
+
+await clickRights('npc', 'npc-summary');
+const sumAns = await page.evaluate(() => window.__rights.getState().npc.answer);
+ok('"Summary" reports the 20-song registered catalog (18 BMI registered, 1 MLC registered, 0 cleared)',
+  sumAns.includes('20 songs') && sumAns.includes('18 registered at BMI') && sumAns.includes('1 registered at the MLC') && sumAns.includes('0 fully cleared'),
+  sumAns);
 
 ok('Zero console / page errors and zero failed requests', R.errors.length === 0 && R.failed.length === 0, { errors: R.errors, failed: R.failed });
 
