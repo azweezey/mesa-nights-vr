@@ -13,6 +13,7 @@ import { optimizeRoom, syncMaterials, type OptStats } from './optimize';
 import { makeCard, makeButton, type Button } from './ui';
 import { createStudioAudio } from './audio/studio';
 import { createLabWall } from './lab/wall';
+import { createRightsOffice } from './rights';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (id: string) => document.getElementById(id)!;
@@ -116,6 +117,8 @@ const ui = new THREE.Group(); rig.add(ui);
 const audio = createStudioAudio(scene, SPOTS);
 // Music Lab wall at stop 4 (turn left): switches load tools (song maker, rhythm, chords, spectrogram, drum kit) on demand
 const lab = createLabWall(scene, SPOTS.studio, audio);
+// Rights Office at stop 6 (read-only clearance wall, inspector, Rights Officer NPC)
+const rights = createRightsOffice(scene, audio, () => { camera.getWorldPosition(headW); return headW; });
 let xrDt = 1 / 72;
 const pokePts: THREE.Vector3[] = [];
 let cards: THREE.Mesh[] = [];
@@ -145,9 +148,9 @@ function placeAt(i: number) {
   hemi.color.set(key?.color ?? '#ffffff'); hemi.groundColor.set(z.fog).multiplyScalar(0.35);
   hemi.intensity = z.name === 'venue' ? 1.4 : 2.0;
   if (z.spot) { sun.color.set(z.spot.color); sun.position.set(...z.spot.pos); sun.target.position.set(...z.spot.target); sun.intensity = 1.3; } else sun.intensity = 0.6;
-  cards.forEach((c, k) => (c.visible = k === i));
+  cards.forEach((c, k) => (c.visible = k === i && s.id !== 'rights'));
   prevBtn.setEnabled(i > 0); nextBtn.setEnabled(i < STOPS.length - 1);
-  stop = i; arrivedAt = clockT; audio.setStop(s.id); lab.setStop(s.id);
+  stop = i; arrivedAt = clockT; audio.setStop(s.id); lab.setStop(s.id); rights.setStop(s.id);
   const r = RAMPS[s.id]; p = s.id === 'show' ? Math.max(p, r.from) : r.from;
   $('stopname').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(STOPS.length).padStart(2, '0') + ' · ' + s.room;
   ($('prev') as HTMLButtonElement).disabled = i === 0; ($('next') as HTMLButtonElement).disabled = i === STOPS.length - 1;
@@ -250,7 +253,7 @@ function xrInput() {
     }
     if ((h.aiming || h.stickAim) && !activeAim) activeAim = h;
   }
-  audio.endHover(); lab.poke(pokePts);
+  audio.endHover(); lab.poke(pokePts); rights.poke(pokePts);
   for (const b of buttons) b.setHover(hands.some(h => h.hover === b));
   if (activeAim && !busy) aimArc(activeAim); else { arc.visible = false; marker.visible = false; if (!activeAim) target.valid = false; }
   activeAimLast = activeAim;
@@ -283,7 +286,7 @@ function frame(time?: number) {
   syncMaterials();
   xrDt = dt;
   if (renderer.xr.isPresenting) xrInput();
-  audio.tick(clockT); lab.tick(clockT);
+  audio.tick(clockT); lab.tick(clockT); rights.tick(clockT, dt);
   renderer.render(scene, camera);
 }
 
@@ -303,13 +306,14 @@ boot()
       .catch(e => showError('Could not build a room.', e));
     (window as unknown as { __audio: object }).__audio = audio;
     (window as unknown as { __lab: object }).__lab = lab;
+    (window as unknown as { __rights: object }).__rights = rights;
     Object.defineProperty(window, '__drums', { get: () => lab.kit(), configurable: true });
     (window as unknown as { __vr: object }).__vr = {
       stops: STOPS.map(s => s.id), optStats,
       /** QA: jump to stop i with its arrival animation finished, draw one frame, and report render stats. */
       async still(i: number, settle = 30) {
         await ensureRooms(i); renderer.setAnimationLoop(null); placeAt(i); clockT += settle; p = rampP();
-        roomGroups.forEach((g, k) => { if (g.visible) roomUpdates[k]?.(p, clockT, 0.016); }); syncMaterials();
+        roomGroups.forEach((g, k) => { if (g.visible) roomUpdates[k]?.(p, clockT, 0.016); }); rights.tick(clockT, 0.016); syncMaterials();
         renderer.render(scene, camera);
         const r = renderer.info.render; return { stop: STOPS[i].id, p: +p.toFixed(3), calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
       },

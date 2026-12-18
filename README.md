@@ -199,3 +199,11 @@ What changed:
 - WebGL context loss shows a message instead of freezing.
 - Time to interactive, 6x CPU throttle + Quest UA (headless, scripts/quest-timing.mjs): 10.0 s before → 3.2–5.2 s after. All rooms done at 12–19 s.
 - scripts/guard-test.mjs proves the guard: a blocked app script and a broken one both show readable errors.
+
+## Stop 6 — Rights Office (Read-Only Clearance Gate)
+- **How to reach it:** Open [https://azweezey.github.io/mesa-nights-vr/](https://azweezey.github.io/mesa-nights-vr/), tap **Enter VR** (or use desktop arrows), and advance to **Stop 6 (`06 / 10 · Rights Office`)**.
+- **Rights Wall Board:** Displays Mesa Nights' public-safe track clearance status synced from Google Drive (`mesa_nights_release_tracker_final`) — Track, Splits/License, BMI, MLC, Content ID (DistroKid), and glowing **CLEARED** (green) / **NOT CLEARED** (amber) lights. Supports `ALL`, `CLEARED`, and `GAPS ONLY` filters plus `PREV` / `NEXT` pagination.
+- **Track Inspector:** Click, trigger, or poke any track row to inspect its full clearance checklist, flagged gaps, and whether Sync Pitch is allowed to pitch it.
+- **Rights Officer NPC:** Stylized low-poly NPC behind the desk with 4 quick-ask buttons (`FLAG GAPS`, `CLEARED FOR SYNC?`, `SPLITS RULE`, `SUMMARY`) that answer dynamically from the catalog with speech synthesis, viseme jaw lip-sync, and a floating 3D speech bubble.
+- **Hard Gate:** `GATE: Only Josh changes splits or licenses` — strictly read-only in VR, and zero PII/account IDs are committed to this public repo.
+- **Code hook for Step 2 (Sync Pitch):** `src/rights/catalog.ts` exports `getClearedTracks()` for the upcoming Sync Pitch room.
