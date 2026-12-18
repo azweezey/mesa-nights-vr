@@ -41,40 +41,68 @@
       }
     },
     {
-      "name": "Loaded real Google Drive catalog (8 tracks: 1 cleared, 7 with gaps)",
+      "name": "Loaded registered catalog workbook (20 songs: 0 cleared, 20 with gaps)",
       "pass": true,
       "detail": {
-        "total": 8,
-        "cleared": 1,
-        "withGaps": 7,
-        "missingBmi": 3,
-        "missingMlc": 7,
-        "missingCid": 3,
-        "pendingSplits": 2
+        "total": 20,
+        "cleared": 0,
+        "withGaps": 20,
+        "bmiRegistered": 18,
+        "bmiPending": 1,
+        "missingBmi": 1,
+        "mlcRegistered": 1,
+        "pendingMlc": 19,
+        "missingMlc": 19,
+        "missingCid": 20,
+        "pendingSplits": 5,
+        "blockedOnlyByContentId": 0
       }
     },
     {
-      "name": "Initial ALL view shows 5 rows on page 1 with BMI/MLC/Content ID and CLEARED/NOT CLEARED status",
+      "name": "Gap breakdown matches workbook: 18 BMI registered, 1 BMI pending, 1 BMI missing, 1 MLC registered, 19 MLC pending, 5 open splits notes, 20 Content ID not confirmed",
+      "pass": true,
+      "detail": {
+        "total": 20,
+        "cleared": 0,
+        "withGaps": 20,
+        "bmiRegistered": 18,
+        "bmiPending": 1,
+        "missingBmi": 1,
+        "mlcRegistered": 1,
+        "pendingMlc": 19,
+        "missingMlc": 19,
+        "missingCid": 20,
+        "pendingSplits": 5,
+        "blockedOnlyByContentId": 0
+      }
+    },
+    {
+      "name": "Initial ALL view shows 5 rows on page 1 of 4 with BMI/MLC/Content ID and NOT CLEARED status",
       "pass": true,
       "detail": [
         {
           "id": "mesa-nights",
           "title": "Mesa Nights",
-          "cleared": true,
+          "cleared": false,
           "bmi": "Registered",
           "mlc": "Registered",
-          "contentId": "Active",
-          "gaps": []
+          "contentId": "Pending",
+          "gaps": [
+            "BMI publisher split fix pending",
+            "Content ID not confirmed"
+          ]
         },
         {
           "id": "2am",
-          "title": "@2AM",
+          "title": "@ 2AM",
           "cleared": false,
           "bmi": "Registered",
-          "mlc": "Missing",
-          "contentId": "Active",
+          "mlc": "Pending",
+          "contentId": "Pending",
           "gaps": [
-            "Missing MLC registration"
+            "BMI publisher split fix pending",
+            "MLC registration pending",
+            "Content ID not confirmed"
           ]
         },
         {
@@ -82,11 +110,12 @@
           "title": "Vibe & Chill",
           "cleared": false,
           "bmi": "Registered",
-          "mlc": "Missing",
-          "contentId": "Active",
+          "mlc": "Pending",
+          "contentId": "Pending",
           "gaps": [
-            "Splits/license note pending",
-            "Missing MLC registration"
+            "BMI publisher split fix pending",
+            "MLC registration pending",
+            "Content ID not confirmed"
           ]
         },
         {
@@ -94,11 +123,11 @@
           "title": "In My Head",
           "cleared": false,
           "bmi": "Registered",
-          "mlc": "Missing",
-          "contentId": "Active",
+          "mlc": "Pending",
+          "contentId": "Pending",
           "gaps": [
-            "Splits/license note pending",
-            "Missing MLC registration"
+            "MLC registration pending",
+            "Content ID not confirmed"
           ]
         },
         {
@@ -106,24 +135,37 @@
           "title": "Only You",
           "cleared": false,
           "bmi": "Registered",
-          "mlc": "Missing",
-          "contentId": "Active",
+          "mlc": "Pending",
+          "contentId": "Pending",
           "gaps": [
-            "Missing MLC registration"
+            "MLC registration pending",
+            "Content ID not confirmed"
           ]
         }
       ]
     },
     {
-      "name": "NEXT button advances to page 2 (3 remaining rows)",
+      "name": "NEXT walks pages 1-4 (5 + 5 + 5 + 5 rows) and reaches all 20 distinct songs",
       "pass": true,
       "detail": {
-        "page": 1,
-        "count": 3
+        "pagesSeen": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "distinct": 20,
+        "last": [
+          "Dance Me in the Kitchen",
+          "Don't Waste a Warm Night",
+          "The Sky Came Clean",
+          "No Snow in Phoenix",
+          "Merry Christmas From Mesa Nights"
+        ]
       }
     },
     {
-      "name": "PREV button returns to page 1 (5 rows)",
+      "name": "PREV returns to page 1 (5 rows)",
       "pass": true,
       "detail": {
         "page": 0,
@@ -131,26 +173,16 @@
       }
     },
     {
-      "name": "CLEARED filter shows only cleared tracks (1: Mesa Nights)",
+      "name": "CLEARED filter shows only cleared tracks (0 right now) and never an uncleared row",
       "pass": true,
-      "detail": [
-        {
-          "id": "mesa-nights",
-          "title": "Mesa Nights",
-          "cleared": true,
-          "bmi": "Registered",
-          "mlc": "Registered",
-          "contentId": "Active",
-          "gaps": []
-        }
-      ]
+      "detail": []
     },
     {
-      "name": "GAPS ONLY filter shows only tracks with gaps (5 on page 1, 2 pages)",
+      "name": "GAPS ONLY filter shows only tracks with gaps (5 on page 1, 4 pages)",
       "pass": true,
       "detail": {
         "len": 5,
-        "pages": 2
+        "pages": 4
       }
     },
     {
@@ -161,20 +193,22 @@
       }
     },
     {
-      "name": "Clicking a track row updates Track Inspector (@2AM with Missing MLC gap)",
+      "name": "Clicking a track row updates Track Inspector (@ 2AM with MLC pending + BMI split fix gaps)",
       "pass": true,
       "detail": {
         "id": "2am",
-        "title": "@2AM",
-        "release": "Single · Mar 2026",
-        "splitsStatus": "Confirmed",
+        "title": "@ 2AM",
+        "release": "Bree Maker single · Mar 13, 2026",
+        "splitsStatus": "Pending",
         "licenseSummary": "AI-assisted (paid Suno) · Mesa Nights Productions LLC",
         "bmi": "Registered",
-        "mlc": "Missing",
-        "contentId": "Active",
+        "mlc": "Pending",
+        "contentId": "Pending",
         "cleared": false,
         "gaps": [
-          "Missing MLC registration"
+          "BMI publisher split fix pending",
+          "MLC registration pending",
+          "Content ID not confirmed"
         ]
       }
     },
@@ -184,9 +218,9 @@
       "detail": {
         "speaking": true,
         "bubbleVisible": true,
-        "answer": "7 of 8 tracks have open gaps: 7 missing MLC, 3 missing BMI, and 3 missing Content ID. Top gaps include @2AM, Vibe & Chill, In My Head, Only You.",
+        "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
         "prompt": "FLAG GAPS",
-        "jawOpen": 0.075,
+        "jawOpen": 0.411,
         "yaw": -0.61,
         "targetYaw": -0.61,
         "baseYaw": -0.52
@@ -199,25 +233,30 @@
         "beforeYaw": -0.52,
         "afterYaw": -0.61,
         "targetYaw": -0.61,
-        "maxJaw": 0.85
+        "maxJaw": 0.728
       }
     },
     {
       "name": "Rights Officer jaw viseme animation moves jaw open > 0.05",
       "pass": true,
       "detail": {
-        "maxJaw": 0.85
+        "maxJaw": 0.728
       }
     },
     {
-      "name": "\"Cleared for sync?\" answers with cleared track (Mesa Nights) and sync gate rule",
+      "name": "\"Cleared for sync?\" answers that no track is cleared yet, names the Content ID blocker, and states the sync gate rule",
       "pass": true,
-      "detail": "Only 1 track is cleared for Sync Pitch right now: Mesa Nights. Sync Pitch never pitches uncleared tracks. Selected track @2AM is blocked: Missing MLC registration."
+      "detail": "No tracks are cleared for Sync Pitch yet. 0 tracks are clear on splits, BMI and MLC, but Content ID is not confirmed in the rights workbooks. Sync Pitch never pitches uncleared tracks. Selected track @ 2AM is blocked: BMI publisher split fix pending."
     },
     {
       "name": "\"Splits rule\" states read-only Josh gate + paid Suno / Mesa Nights Productions LLC",
       "pass": true,
       "detail": "Hard gate: only Josh changes splits or licenses. This room is strictly read-only. Tracks are AI-assisted on a paid Suno plan with Mesa Nights Productions LLC as licensor."
+    },
+    {
+      "name": "\"Summary\" reports the 20-song registered catalog (18 BMI registered, 1 MLC registered, 0 cleared)",
+      "pass": true,
+      "detail": "Your registered catalog has 20 songs: 18 registered at BMI, 1 registered at the MLC, and 0 fully cleared. 20 still have gaps. Confirming Content ID and finishing MLC approvals are the biggest blockers."
     },
     {
       "name": "Zero console / page errors and zero failed requests",
@@ -256,41 +295,48 @@
     "visible": true,
     "filter": "all",
     "page": 0,
-    "pageCount": 2,
+    "pageCount": 4,
     "selectedId": "2am",
     "selectedTrack": {
       "id": "2am",
-      "title": "@2AM",
-      "release": "Single · Mar 2026",
-      "splitsStatus": "Confirmed",
+      "title": "@ 2AM",
+      "release": "Bree Maker single · Mar 13, 2026",
+      "splitsStatus": "Pending",
       "licenseSummary": "AI-assisted (paid Suno) · Mesa Nights Productions LLC",
       "bmi": "Registered",
-      "mlc": "Missing",
-      "contentId": "Active",
+      "mlc": "Pending",
+      "contentId": "Pending",
       "cleared": false,
       "gaps": [
-        "Missing MLC registration"
+        "BMI publisher split fix pending",
+        "MLC registration pending",
+        "Content ID not confirmed"
       ]
     },
     "visibleRows": [
       {
         "id": "mesa-nights",
         "title": "Mesa Nights",
-        "cleared": true,
+        "cleared": false,
         "bmi": "Registered",
         "mlc": "Registered",
-        "contentId": "Active",
-        "gaps": []
+        "contentId": "Pending",
+        "gaps": [
+          "BMI publisher split fix pending",
+          "Content ID not confirmed"
+        ]
       },
       {
         "id": "2am",
-        "title": "@2AM",
+        "title": "@ 2AM",
         "cleared": false,
         "bmi": "Registered",
-        "mlc": "Missing",
-        "contentId": "Active",
+        "mlc": "Pending",
+        "contentId": "Pending",
         "gaps": [
-          "Missing MLC registration"
+          "BMI publisher split fix pending",
+          "MLC registration pending",
+          "Content ID not confirmed"
         ]
       },
       {
@@ -298,11 +344,12 @@
         "title": "Vibe & Chill",
         "cleared": false,
         "bmi": "Registered",
-        "mlc": "Missing",
-        "contentId": "Active",
+        "mlc": "Pending",
+        "contentId": "Pending",
         "gaps": [
-          "Splits/license note pending",
-          "Missing MLC registration"
+          "BMI publisher split fix pending",
+          "MLC registration pending",
+          "Content ID not confirmed"
         ]
       },
       {
@@ -310,11 +357,11 @@
         "title": "In My Head",
         "cleared": false,
         "bmi": "Registered",
-        "mlc": "Missing",
-        "contentId": "Active",
+        "mlc": "Pending",
+        "contentId": "Pending",
         "gaps": [
-          "Splits/license note pending",
-          "Missing MLC registration"
+          "MLC registration pending",
+          "Content ID not confirmed"
         ]
       },
       {
@@ -322,32 +369,38 @@
         "title": "Only You",
         "cleared": false,
         "bmi": "Registered",
-        "mlc": "Missing",
-        "contentId": "Active",
+        "mlc": "Pending",
+        "contentId": "Pending",
         "gaps": [
-          "Missing MLC registration"
+          "MLC registration pending",
+          "Content ID not confirmed"
         ]
       }
     ],
     "summary": {
-      "total": 8,
-      "cleared": 1,
-      "withGaps": 7,
-      "missingBmi": 3,
-      "missingMlc": 7,
-      "missingCid": 3,
-      "pendingSplits": 2
+      "total": 20,
+      "cleared": 0,
+      "withGaps": 20,
+      "bmiRegistered": 18,
+      "bmiPending": 1,
+      "missingBmi": 1,
+      "mlcRegistered": 1,
+      "pendingMlc": 19,
+      "missingMlc": 19,
+      "missingCid": 20,
+      "pendingSplits": 5,
+      "blockedOnlyByContentId": 0
     },
-    "clearedCount": 1,
-    "source": "Google Drive · mesa_nights_release_tracker_final",
+    "clearedCount": 0,
+    "source": "Registered Catalog workbook · 20 songs",
     "isSampleData": false,
     "gateRule": "GATE: Only Josh changes splits or licenses",
     "npc": {
       "speaking": true,
       "bubbleVisible": true,
-      "answer": "Hard gate: only Josh changes splits or licenses. This room is strictly read-only. Tracks are AI-assisted on a paid Suno plan with Mesa Nights Productions LLC as licensor.",
-      "prompt": "SPLITS RULE",
-      "jawOpen": 0.3,
+      "answer": "Your registered catalog has 20 songs: 18 registered at BMI, 1 registered at the MLC, and 0 fully cleared. 20 still have gaps. Confirming Content ID and finishing MLC approvals are the biggest blockers.",
+      "prompt": "SUMMARY",
+      "jawOpen": 0.45,
       "yaw": -0.61,
       "targetYaw": -0.61,
       "baseYaw": -0.52
