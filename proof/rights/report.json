@@ -1,0 +1,356 @@
+{
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
+  "checks": [
+    {
+      "name": "Stop 4 (studio) keeps Rights Office hidden and draw calls unchanged (<= 100)",
+      "pass": true,
+      "detail": {
+        "s": {
+          "stop": "studio",
+          "p": 0.33,
+          "calls": 100,
+          "triangles": 68058,
+          "points": 700,
+          "lines": 0,
+          "textures": 38,
+          "geometries": 140
+        },
+        "visible": false
+      }
+    },
+    {
+      "name": "Stop 6 is \"rights\" at index 5",
+      "pass": true,
+      "detail": {
+        "idx": 5,
+        "visible": true
+      }
+    },
+    {
+      "name": "Stop 6 draw calls < 100 (Quest 2 budget)",
+      "pass": true,
+      "detail": {
+        "stop": "rights",
+        "p": 0.46,
+        "calls": 33,
+        "triangles": 1758,
+        "points": 700,
+        "lines": 0,
+        "textures": 42,
+        "geometries": 168
+      }
+    },
+    {
+      "name": "Loaded real Google Drive catalog (8 tracks: 1 cleared, 7 with gaps)",
+      "pass": true,
+      "detail": {
+        "total": 8,
+        "cleared": 1,
+        "withGaps": 7,
+        "missingBmi": 3,
+        "missingMlc": 7,
+        "missingCid": 3,
+        "pendingSplits": 2
+      }
+    },
+    {
+      "name": "Initial ALL view shows 5 rows on page 1 with BMI/MLC/Content ID and CLEARED/NOT CLEARED status",
+      "pass": true,
+      "detail": [
+        {
+          "id": "mesa-nights",
+          "title": "Mesa Nights",
+          "cleared": true,
+          "bmi": "Registered",
+          "mlc": "Registered",
+          "contentId": "Active",
+          "gaps": []
+        },
+        {
+          "id": "2am",
+          "title": "@2AM",
+          "cleared": false,
+          "bmi": "Registered",
+          "mlc": "Missing",
+          "contentId": "Active",
+          "gaps": [
+            "Missing MLC registration"
+          ]
+        },
+        {
+          "id": "vibe-and-chill",
+          "title": "Vibe & Chill",
+          "cleared": false,
+          "bmi": "Registered",
+          "mlc": "Missing",
+          "contentId": "Active",
+          "gaps": [
+            "Splits/license note pending",
+            "Missing MLC registration"
+          ]
+        },
+        {
+          "id": "in-my-head",
+          "title": "In My Head",
+          "cleared": false,
+          "bmi": "Registered",
+          "mlc": "Missing",
+          "contentId": "Active",
+          "gaps": [
+            "Splits/license note pending",
+            "Missing MLC registration"
+          ]
+        },
+        {
+          "id": "only-you",
+          "title": "Only You",
+          "cleared": false,
+          "bmi": "Registered",
+          "mlc": "Missing",
+          "contentId": "Active",
+          "gaps": [
+            "Missing MLC registration"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "NEXT button advances to page 2 (3 remaining rows)",
+      "pass": true,
+      "detail": {
+        "page": 1,
+        "count": 3
+      }
+    },
+    {
+      "name": "PREV button returns to page 1 (5 rows)",
+      "pass": true,
+      "detail": {
+        "page": 0,
+        "count": 5
+      }
+    },
+    {
+      "name": "CLEARED filter shows only cleared tracks (1: Mesa Nights)",
+      "pass": true,
+      "detail": [
+        {
+          "id": "mesa-nights",
+          "title": "Mesa Nights",
+          "cleared": true,
+          "bmi": "Registered",
+          "mlc": "Registered",
+          "contentId": "Active",
+          "gaps": []
+        }
+      ]
+    },
+    {
+      "name": "GAPS ONLY filter shows only tracks with gaps (5 on page 1, 2 pages)",
+      "pass": true,
+      "detail": {
+        "len": 5,
+        "pages": 2
+      }
+    },
+    {
+      "name": "ALL filter restores full catalog view",
+      "pass": true,
+      "detail": {
+        "len": 5
+      }
+    },
+    {
+      "name": "Clicking a track row updates Track Inspector (@2AM with Missing MLC gap)",
+      "pass": true,
+      "detail": {
+        "id": "2am",
+        "title": "@2AM",
+        "release": "Single · Mar 2026",
+        "splitsStatus": "Confirmed",
+        "licenseSummary": "AI-assisted (paid Suno) · Mesa Nights Productions LLC",
+        "bmi": "Registered",
+        "mlc": "Missing",
+        "contentId": "Active",
+        "cleared": false,
+        "gaps": [
+          "Missing MLC registration"
+        ]
+      }
+    },
+    {
+      "name": "Rights Officer prompt opens speech bubble with catalog-derived gap answer",
+      "pass": true,
+      "detail": {
+        "speaking": true,
+        "bubbleVisible": true,
+        "answer": "7 of 8 tracks have open gaps: 7 missing MLC, 3 missing BMI, and 3 missing Content ID. Top gaps include @2AM, Vibe & Chill, In My Head, Only You.",
+        "prompt": "FLAG GAPS",
+        "jawOpen": 0.075,
+        "yaw": -0.61,
+        "targetYaw": -0.61,
+        "baseYaw": -0.52
+      }
+    },
+    {
+      "name": "Rights Officer turns toward user and animates jaw while speaking",
+      "pass": true,
+      "detail": {
+        "beforeYaw": -0.52,
+        "afterYaw": -0.61,
+        "targetYaw": -0.61,
+        "maxJaw": 0.85
+      }
+    },
+    {
+      "name": "Rights Officer jaw viseme animation moves jaw open > 0.05",
+      "pass": true,
+      "detail": {
+        "maxJaw": 0.85
+      }
+    },
+    {
+      "name": "\"Cleared for sync?\" answers with cleared track (Mesa Nights) and sync gate rule",
+      "pass": true,
+      "detail": "Only 1 track is cleared for Sync Pitch right now: Mesa Nights. Sync Pitch never pitches uncleared tracks. Selected track @2AM is blocked: Missing MLC registration."
+    },
+    {
+      "name": "\"Splits rule\" states read-only Josh gate + paid Suno / Mesa Nights Productions LLC",
+      "pass": true,
+      "detail": "Hard gate: only Josh changes splits or licenses. This room is strictly read-only. Tracks are AI-assisted on a paid Suno plan with Mesa Nights Productions LLC as licensor."
+    },
+    {
+      "name": "Zero console / page errors and zero failed requests",
+      "pass": true,
+      "detail": {
+        "errors": [],
+        "failed": []
+      }
+    }
+  ],
+  "errors": [],
+  "failed": [],
+  "perf": {
+    "stop4": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 100,
+      "triangles": 68058,
+      "points": 700,
+      "lines": 0,
+      "textures": 38,
+      "geometries": 140
+    },
+    "stop6": {
+      "stop": "rights",
+      "p": 0.46,
+      "calls": 33,
+      "triangles": 1758,
+      "points": 700,
+      "lines": 0,
+      "textures": 42,
+      "geometries": 168
+    }
+  },
+  "state": {
+    "visible": true,
+    "filter": "all",
+    "page": 0,
+    "pageCount": 2,
+    "selectedId": "2am",
+    "selectedTrack": {
+      "id": "2am",
+      "title": "@2AM",
+      "release": "Single · Mar 2026",
+      "splitsStatus": "Confirmed",
+      "licenseSummary": "AI-assisted (paid Suno) · Mesa Nights Productions LLC",
+      "bmi": "Registered",
+      "mlc": "Missing",
+      "contentId": "Active",
+      "cleared": false,
+      "gaps": [
+        "Missing MLC registration"
+      ]
+    },
+    "visibleRows": [
+      {
+        "id": "mesa-nights",
+        "title": "Mesa Nights",
+        "cleared": true,
+        "bmi": "Registered",
+        "mlc": "Registered",
+        "contentId": "Active",
+        "gaps": []
+      },
+      {
+        "id": "2am",
+        "title": "@2AM",
+        "cleared": false,
+        "bmi": "Registered",
+        "mlc": "Missing",
+        "contentId": "Active",
+        "gaps": [
+          "Missing MLC registration"
+        ]
+      },
+      {
+        "id": "vibe-and-chill",
+        "title": "Vibe & Chill",
+        "cleared": false,
+        "bmi": "Registered",
+        "mlc": "Missing",
+        "contentId": "Active",
+        "gaps": [
+          "Splits/license note pending",
+          "Missing MLC registration"
+        ]
+      },
+      {
+        "id": "in-my-head",
+        "title": "In My Head",
+        "cleared": false,
+        "bmi": "Registered",
+        "mlc": "Missing",
+        "contentId": "Active",
+        "gaps": [
+          "Splits/license note pending",
+          "Missing MLC registration"
+        ]
+      },
+      {
+        "id": "only-you",
+        "title": "Only You",
+        "cleared": false,
+        "bmi": "Registered",
+        "mlc": "Missing",
+        "contentId": "Active",
+        "gaps": [
+          "Missing MLC registration"
+        ]
+      }
+    ],
+    "summary": {
+      "total": 8,
+      "cleared": 1,
+      "withGaps": 7,
+      "missingBmi": 3,
+      "missingMlc": 7,
+      "missingCid": 3,
+      "pendingSplits": 2
+    },
+    "clearedCount": 1,
+    "source": "Google Drive · mesa_nights_release_tracker_final",
+    "isSampleData": false,
+    "gateRule": "GATE: Only Josh changes splits or licenses",
+    "npc": {
+      "speaking": true,
+      "bubbleVisible": true,
+      "answer": "Hard gate: only Josh changes splits or licenses. This room is strictly read-only. Tracks are AI-assisted on a paid Suno plan with Mesa Nights Productions LLC as licensor.",
+      "prompt": "SPLITS RULE",
+      "jawOpen": 0.3,
+      "yaw": -0.61,
+      "targetYaw": -0.61,
+      "baseYaw": -0.52
+    }
+  }
+}
