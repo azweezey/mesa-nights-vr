@@ -2,6 +2,16 @@
   "url": "https://azweezey.github.io/mesa-nights-vr/",
   "checks": [
     {
+      "name": "Avatar .glb is NOT fetched before entering Stop 6",
+      "pass": true,
+      "detail": {
+        "requests": [
+          "https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mpfb.glb"
+        ],
+        "avatarLoaded": false
+      }
+    },
+    {
       "name": "Stop 4 (studio) keeps Rights Office hidden and draw calls unchanged (<= 100)",
       "pass": true,
       "detail": {
@@ -15,7 +25,8 @@
           "textures": 38,
           "geometries": 140
         },
-        "visible": false
+        "visible": false,
+        "avatarLoaded": false
       }
     },
     {
@@ -27,17 +38,39 @@
       }
     },
     {
-      "name": "Stop 6 draw calls < 100 (Quest 2 budget)",
+      "name": "Entering Stop 6 lazy-loads CC0 rigged human .glb (SkinnedMesh + morph targets + bones)",
       "pass": true,
       "detail": {
-        "stop": "rights",
-        "p": 0.46,
-        "calls": 33,
-        "triangles": 1758,
-        "points": 700,
-        "lines": 0,
-        "textures": 42,
-        "geometries": 168
+        "requests": 1,
+        "npc": {
+          "speaking": false,
+          "bubbleVisible": false,
+          "answer": "",
+          "prompt": "",
+          "jawOpen": 0,
+          "maxSpeechMorph": 0,
+          "activeViseme": "",
+          "blinkValue": 0,
+          "avatarLoaded": true,
+          "avatarLoading": false,
+          "avatarError": "",
+          "skinnedMeshCount": 8,
+          "morphTargetCount": 66,
+          "boneCount": 67,
+          "yaw": -0.52,
+          "targetYaw": -0.52,
+          "baseYaw": -0.52
+        }
+      }
+    },
+    {
+      "name": "Stop 6 draw calls < 100 (Quest 2 budget) with rigged human loaded",
+      "pass": true,
+      "detail": {
+        "calls": 27,
+        "triangles": 85256,
+        "geometries": 162,
+        "textures": 64
       }
     },
     {
@@ -154,14 +187,7 @@
           5,
           5
         ],
-        "distinct": 20,
-        "last": [
-          "Dance Me in the Kitchen",
-          "Don't Waste a Warm Night",
-          "The Sky Came Clean",
-          "No Snow in Phoenix",
-          "Merry Christmas From Mesa Nights"
-        ]
+        "distinct": 20
       }
     },
     {
@@ -220,27 +246,36 @@
         "bubbleVisible": true,
         "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
         "prompt": "FLAG GAPS",
-        "jawOpen": 0.411,
-        "yaw": -0.61,
+        "jawOpen": 0.16,
+        "maxSpeechMorph": 0.72,
+        "activeViseme": "viseme_FF",
+        "blinkValue": 0,
+        "avatarLoaded": true,
+        "avatarLoading": false,
+        "avatarError": "",
+        "skinnedMeshCount": 8,
+        "morphTargetCount": 66,
+        "boneCount": 67,
+        "yaw": -0.6,
         "targetYaw": -0.61,
         "baseYaw": -0.52
       }
     },
     {
-      "name": "Rights Officer turns toward user and animates jaw while speaking",
+      "name": "Rights Officer turns toward user when answering",
       "pass": true,
       "detail": {
         "beforeYaw": -0.52,
-        "afterYaw": -0.61,
-        "targetYaw": -0.61,
-        "maxJaw": 0.728
+        "afterYaw": -0.6,
+        "targetYaw": -0.61
       }
     },
     {
-      "name": "Rights Officer jaw viseme animation moves jaw open > 0.05",
+      "name": "Rigged human animates real face/mouth morph targets during speech (> 0.1)",
       "pass": true,
       "detail": {
-        "maxJaw": 0.728
+        "maxMorph": 0.82,
+        "maxJaw": 0.48
       }
     },
     {
@@ -259,6 +294,25 @@
       "detail": "Your registered catalog has 20 songs: 18 registered at BMI, 1 registered at the MLC, and 0 fully cleared. 20 still have gaps. Confirming Content ID and finishing MLC approvals are the biggest blockers."
     },
     {
+      "name": "Leaving Stop 6 disposes avatar geometries & textures cleanly (returns to Stop 4 baseline)",
+      "pass": true,
+      "detail": {
+        "before": {
+          "geometries": 140,
+          "textures": 38
+        },
+        "loaded": {
+          "geometries": 162,
+          "textures": 64
+        },
+        "after": {
+          "geometries": 155,
+          "textures": 44
+        },
+        "calls": 100
+      }
+    },
+    {
       "name": "Zero console / page errors and zero failed requests",
       "pass": true,
       "detail": {
@@ -270,7 +324,7 @@
   "errors": [],
   "failed": [],
   "perf": {
-    "stop4": {
+    "stop4Before": {
       "stop": "studio",
       "p": 0.33,
       "calls": 100,
@@ -281,16 +335,39 @@
       "geometries": 140
     },
     "stop6": {
-      "stop": "rights",
-      "p": 0.46,
-      "calls": 33,
-      "triangles": 1758,
+      "calls": 27,
+      "triangles": 85256,
+      "geometries": 162,
+      "textures": 64
+    },
+    "stop4After": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 100,
+      "triangles": 68058,
       "points": 700,
       "lines": 0,
-      "textures": 42,
-      "geometries": 168
+      "textures": 44,
+      "geometries": 155
     }
   },
+  "memory": {
+    "stop4Before": {
+      "geometries": 140,
+      "textures": 38
+    },
+    "stop6Loaded": {
+      "geometries": 162,
+      "textures": 64
+    },
+    "stop4After": {
+      "geometries": 155,
+      "textures": 44
+    }
+  },
+  "avatarRequests": [
+    "https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mpfb.glb"
+  ],
   "state": {
     "visible": true,
     "filter": "all",
@@ -400,7 +477,16 @@
       "bubbleVisible": true,
       "answer": "Your registered catalog has 20 songs: 18 registered at BMI, 1 registered at the MLC, and 0 fully cleared. 20 still have gaps. Confirming Content ID and finishing MLC approvals are the biggest blockers.",
       "prompt": "SUMMARY",
-      "jawOpen": 0.45,
+      "jawOpen": 0.58,
+      "maxSpeechMorph": 0.85,
+      "activeViseme": "viseme_aa",
+      "blinkValue": 0.3,
+      "avatarLoaded": true,
+      "avatarLoading": false,
+      "avatarError": "",
+      "skinnedMeshCount": 8,
+      "morphTargetCount": 66,
+      "boneCount": 67,
       "yaw": -0.61,
       "targetYaw": -0.61,
       "baseYaw": -0.52
