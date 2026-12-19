@@ -196,8 +196,9 @@ export function createStudioAudio(scene: THREE.Scene, spots: Record<string, Spot
     if (id === cur) return; const was = cur; cur = id;
     mixer.mesh.visible = id === 'studio'; bp.mesh.visible = id === 'booth';
     if (was === 'booth') { void stopAll(); eng.setVocalsOff(false); rec.close(); syncMicButton(); }
-    if (was === 'studio') eng.stop();
-    if (id === 'studio' || id === 'booth') void eng.load();
+    if (was === 'studio' || was === 'room-mix') eng.stop();
+    if (was === 'room-mix') eng.setSpatialMode(false);
+    if (id === 'studio' || id === 'booth' || id === 'room-mix') void eng.load();
     if (id === 'booth' && rec.state === 'off' && micGranted) void openMic(); // reopen silently if permission already given
   }
   let micGranted = false;

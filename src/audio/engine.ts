@@ -87,6 +87,138 @@ export class Engine {
   seek(t: number) { t = Math.max(0, Math.min(t, this.duration)); if (this.playing) this.startAt(this.ctx!.currentTime + 0.03, t); else { this.offset = t; this.changed(); } }
   private stopSources() { for (const s of this.all()) { if (s.src) { s.src.onended = null; try { s.src.stop(); } catch { /* not started */ } s.src.disconnect(); s.src = null; } } }
   setVocalsOff(v: boolean) { this.vocalsOff = v; this.applyGains(); }
+  /** 3D spatial HRTF routing for Stop 6 (Room Mix). Bypassed everywhere else so stereo stays 100% unchanged. */
+  spatial = false;
+  panners: PannerNode[] = [];
+  private pannerPos: [number, number, number][] = [];
+  private listenerState = {
+    pos: [0, 1.6, 0] as [number, number, number],
+    fwd: [0, 0, -1] as [number, number, number],
+    up: [0, 1, 0] as [number, number, number],
+  };
+
+  private ensurePanners() {
+    const ctx = this.ensureCtx();
+    if (this.panners.length === this.strips.length) return;
+    this.panners = this.strips.map((_, i) => {
+      const p = ctx.createPanner();
+      try { p.panningModel = 'HRTF'; } catch { p.panningModel = 'equalpower'; }
+      p.distanceModel = 'inverse';
+      p.refDistance = 1.2;
+      p.maxDistance = 14;
+      p.rolloffFactor = 1.8;
+      p.coneInnerAngle = 360;
+      p.coneOuterAngle = 360;
+      p.coneOuterGain = 1;
+      const pos = this.pannerPos[i];
+      if (pos) this.applyPannerPos(p, pos[0], pos[1], pos[2]);
+      return p;
+    });
+  }
+
+  private applyPannerPos(p: PannerNode, x: number, y: number, z: number) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    try {
+      if (p.positionX) {
+        p.positionX.setValueAtTime(x, t);
+        p.positionY.setValueAtTime(y, t);
+        p.positionZ.setValueAtTime(z, t);
+      } else if (typeof p.setPosition === 'function') {
+        p.setPosition(x, y, z);
+      }
+    } catch { /* fallback for older Web Audio implementations */ }
+  }
+
+  setSpatialMode(enabled: boolean) {
+    this.ensureCtx();
+    if (this.spatial === enabled) return;
+    this.spatial = enabled;
+    if (enabled) {
+      this.ensurePanners();
+      this.strips.forEach((s, i) => {
+        try { s.an.disconnect(); } catch { /* */ }
+        try { this.panners[i].disconnect(); } catch { /* */ }
+        s.an.connect(this.panners[i]);
+        this.panners[i].connect(this.master);
+        const pos = this.pannerPos[i];
+        if (pos) this.applyPannerPos(this.panners[i], pos[0], pos[1], pos[2]);
+      });
+    } else {
+      this.strips.forEach((s, i) => {
+        try { s.an.disconnect(); } catch { /* */ }
+        if (this.panners[i]) { try { this.panners[i].disconnect(); } catch { /* */ } }
+        s.an.connect(this.master);
+      });
+    }
+    this.changed();
+  }
+
+  setStemPosition(i: number, x: number, y: number, z: number) {
+    this.pannerPos[i] = [x, y, z];
+    if (this.panners[i]) this.applyPannerPos(this.panners[i], x, y, z);
+  }
+
+  syncListener(px: number, py: number, pz: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
+    this.listenerState.pos = [px, py, pz];
+    this.listenerState.fwd = [fx, fy, fz];
+    this.listenerState.up = [ux, uy, uz];
+    if (!this.ctx) return;
+    const L = this.ctx.listener, t = this.ctx.currentTime;
+    try {
+      if (L.positionX) {
+        L.positionX.setValueAtTime(px, t);
+        L.positionY.setValueAtTime(py, t);
+        L.positionZ.setValueAtTime(pz, t);
+      } else if (typeof L.setPosition === 'function') {
+        L.setPosition(px, py, pz);
+      }
+      if (L.forwardX && L.upX) {
+        L.forwardX.setValueAtTime(fx, t);
+        L.forwardY.setValueAtTime(fy, t);
+        L.forwardZ.setValueAtTime(fz, t);
+        L.upX.setValueAtTime(ux, t);
+        L.upY.setValueAtTime(uy, t);
+        L.upZ.setValueAtTime(uz, t);
+      } else if (typeof L.setOrientation === 'function') {
+        L.setOrientation(fx, fy, fz, ux, uy, uz);
+      }
+    } catch { /* older Web Audio listener fallback */ }
+  }
+
+  getSpatialDebug() {
+    const L = this.ctx?.listener;
+    const lPos: [number, number, number] = L && L.positionX
+      ? [L.positionX.value, L.positionY.value, L.positionZ.value]
+      : this.listenerState.pos;
+    const lFwd: [number, number, number] = L && L.forwardX
+      ? [L.forwardX.value, L.forwardY.value, L.forwardZ.value]
+      : this.listenerState.fwd;
+    const lUp: [number, number, number] = L && L.upX
+      ? [L.upX.value, L.upY.value, L.upZ.value]
+      : this.listenerState.up;
+    return {
+      spatial: this.spatial,
+      listener: { pos: lPos, fwd: lFwd, up: lUp },
+      panners: this.strips.map((s, i) => {
+        const p = this.panners[i];
+        const pos: [number, number, number] = p && p.positionX
+          ? [p.positionX.value, p.positionY.value, p.positionZ.value]
+          : (this.pannerPos[i] || [0, 0, 0]);
+        return {
+          id: s.def.id,
+          connected: this.spatial && !!p,
+          model: p ? p.panningModel : 'none',
+          distanceModel: p ? p.distanceModel : 'none',
+          refDistance: p ? p.refDistance : 0,
+          maxDistance: p ? p.maxDistance : 0,
+          rolloffFactor: p ? p.rolloffFactor : 0,
+          pos,
+        };
+      }),
+    };
+  }
+
   /** Cheap peak meters (called a few times a second, not per sample). */
   meter() {
     if (!this.ctx) return;

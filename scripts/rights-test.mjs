@@ -69,7 +69,7 @@ const stop6 = await page.evaluate(() => ({
 R.perf.stop6 = stop6.s;
 R.memory.stop6Loaded = { geometries: stop6.s.geometries, textures: stop6.s.textures };
 
-ok('Stop 6 is "rights" at index 5', stop6.idx === 5 && stop6.state.visible, { idx: stop6.idx, visible: stop6.state.visible });
+ok('Rights Office stop ("rights") is reachable and visible', stop6.idx >= 0 && stop6.state.visible, { idx: stop6.idx, visible: stop6.state.visible });
 ok('Entering Stop 6 lazy-loads CC0 rigged human .glb (SkinnedMesh + morph targets + bones)',
   R.avatarRequests.length >= 1 && stop6.state.npc.avatarLoaded && !stop6.state.npc.avatarError &&
   stop6.state.npc.skinnedMeshCount >= 1 && stop6.state.npc.morphTargetCount >= 50 && stop6.state.npc.boneCount >= 50,

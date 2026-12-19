@@ -9,6 +9,7 @@ import { buildMarketing } from './marketing';
 import { buildVenue } from './venue';
 import { buildGreen } from './green';
 import { buildRights } from './rights';
+import { buildRoomMix } from './roommix';
 
 export interface Room { zone: Zone; build(ctx: Ctx): Promise<{ update?(p: number, t: number, dt: number): void }> }
 export const ROOMS: Room[] = [
@@ -41,4 +42,7 @@ export const ROOMS: Room[] = [
   { zone: { name: 'rights', p0: 0.45, p1: 0.47, fog: '#0b1020', fogDensity: 0.006, env: 'interior', envIntensity: 0.65, exposure: 1.0,
       points: [{ pos: [40, 3.0, -59.5], color: '#fff3df', intensity: 22, distance: 12 }, { pos: [42, 2.5, -61], color: '#ffd89a', intensity: 14, distance: 8 }],
       spot: { pos: [40, 3.2, -58.5], target: [40, 1.4, -62.0], color: '#fff6ea', intensity: 40, distance: 12, angle: 0.9, penumbra: 0.9 } }, build: buildRights },
+  { zone: { name: 'room-mix', p0: 0.43, p1: 0.45, fog: '#080b16', fogDensity: 0.005, env: 'interior', envIntensity: 0.65, exposure: 1.0,
+      points: [{ pos: [80, 3.6, -60], color: '#ffe8c2', intensity: 24, distance: 14 }, { pos: [80, 2.4, -62.5], color: '#7aa7ff', intensity: 14, distance: 10 }],
+      spot: { pos: [80, 4.0, -58.5], target: [80, 1.2, -61.5], color: '#fff3df', intensity: 36, distance: 14, angle: 1.0, penumbra: 0.9 } }, build: buildRoomMix },
 ];

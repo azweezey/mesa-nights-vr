@@ -14,6 +14,7 @@ import { makeCard, makeButton, type Button } from './ui';
 import { createStudioAudio } from './audio/studio';
 import { createLabWall } from './lab/wall';
 import { createRightsOffice } from './rights';
+import { createRoomMix } from './roommix';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (id: string) => document.getElementById(id)!;
@@ -119,6 +120,8 @@ const audio = createStudioAudio(scene, SPOTS);
 const lab = createLabWall(scene, SPOTS.studio, audio);
 // Rights Office at stop 6 (read-only clearance wall, inspector, Rights Officer NPC)
 const rights = createRightsOffice(scene, audio, () => { camera.getWorldPosition(headW); return headW; });
+// Room Mix at stop 6 (walk inside the song: 3D HRTF spatial stem orbs + control podium)
+const roommix = createRoomMix(scene, audio);
 let xrDt = 1 / 72;
 const pokePts: THREE.Vector3[] = [];
 let cards: THREE.Mesh[] = [];
@@ -148,9 +151,9 @@ function placeAt(i: number) {
   hemi.color.set(key?.color ?? '#ffffff'); hemi.groundColor.set(z.fog).multiplyScalar(0.35);
   hemi.intensity = z.name === 'venue' ? 1.4 : 2.0;
   if (z.spot) { sun.color.set(z.spot.color); sun.position.set(...z.spot.pos); sun.target.position.set(...z.spot.target); sun.intensity = 1.3; } else sun.intensity = 0.6;
-  cards.forEach((c, k) => (c.visible = k === i && s.id !== 'rights'));
+  cards.forEach((c, k) => (c.visible = k === i && s.id !== 'rights' && s.id !== 'room-mix'));
   prevBtn.setEnabled(i > 0); nextBtn.setEnabled(i < STOPS.length - 1);
-  stop = i; arrivedAt = clockT; audio.setStop(s.id); lab.setStop(s.id); rights.setStop(s.id);
+  stop = i; arrivedAt = clockT; audio.setStop(s.id); lab.setStop(s.id); roommix.setStop(s.id); rights.setStop(s.id);
   const r = RAMPS[s.id]; p = s.id === 'show' ? Math.max(p, r.from) : r.from;
   $('stopname').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(STOPS.length).padStart(2, '0') + ' · ' + s.room;
   ($('prev') as HTMLButtonElement).disabled = i === 0; ($('next') as HTMLButtonElement).disabled = i === STOPS.length - 1;
@@ -203,9 +206,9 @@ const hands: Hand[] = [0, 1].map(i => {
   const h: Hand = { idx: i, onPanel: false, xhand, ctrl, ray, source: null, aiming: false, stickAim: false, turned: false, hover: null, ab: [false, false] };
   ctrl.addEventListener('connected', e => { h.source = (e as unknown as { data: XRInputSource }).data; ray.visible = true; body.visible = !h.source.hand; });
   ctrl.addEventListener('disconnected', () => { h.source = null; ray.visible = false; h.aiming = false; });
-  const pressPanel = () => { ctrl.getWorldPosition(origin); ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q); raycaster.set(origin, dir); raycaster.far = 4; return audio.press('hand' + i, raycaster); };
+  const pressPanel = () => { ctrl.getWorldPosition(origin); ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q); raycaster.set(origin, dir); raycaster.far = 6; return audio.press('hand' + i, raycaster) || roommix.press('hand' + i, raycaster); };
   ctrl.addEventListener('selectstart', () => { audio.resume(); if (h.hover) { if (h.hover.enabled) h.hover.action(); } else if (!pressPanel()) h.aiming = true; });
-  ctrl.addEventListener('selectend', () => { audio.release('hand' + i); if (h.aiming && target.valid && activeAim === h) teleportTo(target.point.clone()); h.aiming = false; });
+  ctrl.addEventListener('selectend', () => { audio.release('hand' + i); roommix.release('hand' + i); if (h.aiming && target.valid && activeAim === h) teleportTo(target.point.clone()); h.aiming = false; });
   return h;
 });
 const target = { valid: false, point: new THREE.Vector3() };
@@ -237,11 +240,14 @@ function xrInput() {
     raycaster.set(origin, dir); raycaster.far = 4;
     const hit = raycaster.intersectObjects(buttons.map(b => b.mesh), false)[0];
     const ph = audio.hoverWith(raycaster);
-    const btnFirst = !!hit && (!ph || hit.distance <= ph.distance);
+    const oh = roommix.hoverWith(raycaster);
+    const uiHit = ph && (!oh || ph.distance <= oh.distance) ? ph : oh;
+    const btnFirst = !!hit && (!uiHit || hit.distance <= uiHit.distance);
     h.hover = btnFirst ? buttons.find(b => b.mesh === hit.object) ?? null : null;
-    h.onPanel = !btnFirst && !!ph;
+    h.onPanel = !btnFirst && !!uiHit;
     if (audio.dragging('hand' + h.idx)) audio.drag('hand' + h.idx, raycaster);
-    h.ray.scale.z = btnFirst ? hit.distance : ph ? ph.distance : 3;
+    if (roommix.dragging('hand' + h.idx)) roommix.drag('hand' + h.idx, raycaster);
+    h.ray.scale.z = btnFirst ? hit.distance : uiHit ? uiHit.distance : 3;
     const gp = h.source.gamepad;
     if (gp) {
       const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] ?? 0, ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] ?? 0;
@@ -253,7 +259,7 @@ function xrInput() {
     }
     if ((h.aiming || h.stickAim) && !activeAim) activeAim = h;
   }
-  audio.endHover(); lab.poke(pokePts); rights.poke(pokePts);
+  audio.endHover(); lab.poke(pokePts); roommix.poke(pokePts, clockT); rights.poke(pokePts);
   for (const b of buttons) b.setHover(hands.some(h => h.hover === b));
   if (activeAim && !busy) aimArc(activeAim); else { arc.visible = false; marker.visible = false; if (!activeAim) target.valid = false; }
   activeAimLast = activeAim;
@@ -261,18 +267,32 @@ function xrInput() {
 let activeAimLast: Hand | null = null;
 
 // ---------- desktop preview: drag to look, buttons / arrow keys to change stop ----------
-let yaw = 0, pitch = 0, dragging = false, lx = 0, ly = 0;
+let yaw = 0, pitch = 0, dragging = false, lx = 0, ly = 0, downX = 0, downY = 0;
 function applyLook() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
 const mouseRay = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); raycaster.far = 10; return raycaster; };
 canvas.addEventListener('pointerdown', e => { audio.resume(); if (!renderer.xr.isPresenting && audio.press('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; }
-  if (!renderer.xr.isPresenting && lab.kit()?.click(mouseRay(e))) return; dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointerup', () => { audio.release('mouse'); dragging = false; });
+  if (!renderer.xr.isPresenting && roommix.press('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; }
+  if (!renderer.xr.isPresenting && lab.kit()?.click(mouseRay(e))) return; dragging = true; downX = lx = e.clientX; downY = ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', e => {
+  audio.release('mouse');
+  const wasOrb = roommix.release('mouse');
+  if (!wasOrb && dragging && !renderer.xr.isPresenting && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+    const fl = roommix.pickFloor(mouseRay(e));
+    if (fl) teleportTo(fl);
+  }
+  dragging = false;
+});
 canvas.addEventListener('pointermove', e => {
-  if (!renderer.xr.isPresenting) { if (audio.dragging('mouse')) { audio.drag('mouse', mouseRay(e)); return; } if (!dragging) { audio.beginHover(); audio.hoverWith(mouseRay(e)); audio.endHover(); } }
+  if (!renderer.xr.isPresenting) {
+    if (audio.dragging('mouse')) { audio.drag('mouse', mouseRay(e)); return; }
+    if (roommix.dragging('mouse')) { roommix.drag('mouse', mouseRay(e)); return; }
+    if (!dragging) { audio.beginHover(); audio.hoverWith(mouseRay(e)); roommix.hoverWith(mouseRay(e)); audio.endHover(); }
+  }
   if (!dragging || renderer.xr.isPresenting) return; yaw += (e.clientX - lx) * 0.004; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - ly) * 0.004, -1.2, 1.2); lx = e.clientX; ly = e.clientY; applyLook(); });
 $('prev').addEventListener('click', () => go(stop - 1));
 $('next').addEventListener('click', () => go(stop + 1));
-addEventListener('keydown', e => { if (lab.kit()?.key(e)) { e.preventDefault(); return; } if (e.key === 'ArrowRight') go(stop + 1); if (e.key === 'ArrowLeft') go(stop - 1); });
+addEventListener('keydown', e => { if (lab.kit()?.key(e)) { e.preventDefault(); return; } if (roommix.onKeyDown(e)) { e.preventDefault(); return; } if (e.key === 'ArrowRight') go(stop + 1); if (e.key === 'ArrowLeft') go(stop - 1); });
+addEventListener('keyup', e => roommix.onKeyUp(e));
 btnRow.visible = false; // the in-world buttons are for the headset; desktop uses the HTML ones
 renderer.xr.addEventListener('sessionstart', () => { audio.resume(); document.body.classList.add('in-vr'); btnRow.visible = true; });
 renderer.xr.addEventListener('sessionend', () => { document.body.classList.remove('in-vr'); camera.position.set(0, 1.6, 0); btnRow.visible = false; placeAt(stop); });
@@ -286,7 +306,7 @@ function frame(time?: number) {
   syncMaterials();
   xrDt = dt;
   if (renderer.xr.isPresenting) xrInput();
-  audio.tick(clockT); lab.tick(clockT); rights.tick(clockT, dt);
+  roommix.updateWalk(dt, rig, camera); audio.tick(clockT); lab.tick(clockT); roommix.tick(clockT, dt, camera); rights.tick(clockT, dt);
   renderer.render(scene, camera);
 }
 
@@ -306,6 +326,7 @@ boot()
       .catch(e => showError('Could not build a room.', e));
     (window as unknown as { __audio: object }).__audio = audio;
     (window as unknown as { __lab: object }).__lab = lab;
+    (window as unknown as { __roommix: object }).__roommix = roommix;
     (window as unknown as { __rights: object }).__rights = rights;
     Object.defineProperty(window, '__drums', { get: () => lab.kit(), configurable: true });
     (window as unknown as { __vr: object }).__vr = {
@@ -313,7 +334,7 @@ boot()
       /** QA: jump to stop i with its arrival animation finished, draw one frame, and report render stats. */
       async still(i: number, settle = 30) {
         await ensureRooms(i); renderer.setAnimationLoop(null); placeAt(i); clockT += settle; p = rampP();
-        roomGroups.forEach((g, k) => { if (g.visible) roomUpdates[k]?.(p, clockT, 0.016); }); rights.tick(clockT, 0.016); syncMaterials();
+        roomGroups.forEach((g, k) => { if (g.visible) roomUpdates[k]?.(p, clockT, 0.016); }); roommix.tick(clockT, 0.016, camera); rights.tick(clockT, 0.016); syncMaterials();
         renderer.render(scene, camera);
         const r = renderer.info.render; return { stop: STOPS[i].id, p: +p.toFixed(3), calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
       },

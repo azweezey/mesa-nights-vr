@@ -17,6 +17,7 @@ export const STOPS: Stop[] = [
   { id: 'hall', p: 0.23, room: 'The hall', eyebrow: 'The catalog', title: 'In the headphones.', body: ['A December homecoming, and the singles that came before it.'] },
   { id: 'studio', p: 0.33, room: 'The control room', eyebrow: 'Bring Me Home for December', title: 'Written and curated by Joshua Laliberte.', body: ['Mesa Nights · Holiday album · 13 songs'] },
   { id: 'booth', p: 0.42, room: 'The vocal booth', eyebrow: 'Mesa Nights', title: 'Joshua and Bree, a singing duo from Mesa, Arizona.', body: ['AI-assisted production (Suno, commercial rights).'] },
+  { id: 'room-mix', p: 0.44, room: 'Room Mix', eyebrow: 'Mesa Nights · Spatial Audio', title: 'Walk inside the song.', body: ['3D HRTF stem orbs · Walk, teleport, grab & move.'] },
   { id: 'rights', p: 0.46, room: 'Rights Office', eyebrow: 'Mesa Nights Productions · Clearance', title: 'Rights Office.', body: ['Splits, BMI, MLC & Content ID · Read-only gate.'] },
   { id: 'marketing', p: 0.5, room: 'Marketing', eyebrow: 'Out now', title: 'The album and the single are here.', body: ['Lead single · Out now · Friday, December 4, 2026', 'Holiday album · 13 songs · Released Monday, December 7, 2026'] },
   { id: 'stage', p: 0.64, room: 'The stage', eyebrow: 'Desert Christmas · 2026', title: 'Listen. Stay close.', body: ['Stream the December 4 single and the December 7 holiday album now.'] },
