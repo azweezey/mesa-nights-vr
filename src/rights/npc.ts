@@ -1,38 +1,67 @@
-// Low-poly Rights Officer NPC with smooth turn-to-face, viseme jaw lip-sync,
-// speech synthesis (+ silent/timed fallback for headless/Quest), and floating 3D speech bubble.
-// Adapted from our company-hq-vr NPC pattern (MIT, English viseme jaw weights inspired by TalkingHead).
+// Realistic CC0 rigged human Rights Officer NPC (Blender + MPFB/MakeHuman, mpfb.glb).
+// Lazy-loads GLTFLoader + MeshoptDecoder + .glb ONLY when entering Stop 6 ('rights')
+// and disposes all geometries, materials, textures, and skeleton boneTextures on leaving Stop 6.
 import * as THREE from 'three';
 import { Panel, rr, txt, GOLD, CREAM } from '../audio/panel';
 
-const VISEME_JAW: Record<string, number> = {
-  a: 0.85, e: 0.55, i: 0.35, o: 0.78, u: 0.45, y: 0.38,
-  b: 0.06, m: 0.04, p: 0.05, f: 0.22, v: 0.22,
-  t: 0.3, d: 0.3, s: 0.25, z: 0.25, l: 0.4, r: 0.35, n: 0.28,
-  k: 0.42, g: 0.42, c: 0.32, h: 0.48, w: 0.36,
-};
+const AVATAR_URL = import.meta.env.BASE_URL + 'avatars/rights-officer-mpfb.glb';
 
-export interface SpeechTimeline {
+interface VisemeFrame {
+  viseme: string;
+  weight: number;
+  jaw: number;
+  funnel: number;
+  pucker: number;
+}
+
+function charToViseme(clean: string, i: number): { frame: VisemeFrame; step: number } {
+  const pair = clean.slice(i, i + 2);
+  if (pair === 'th') return { frame: { viseme: 'viseme_TH', weight: 0.72, jaw: 0.28, funnel: 0.0, pucker: 0.0 }, step: 2 };
+  if (pair === 'ch' || pair === 'sh') return { frame: { viseme: 'viseme_CH', weight: 0.72, jaw: 0.24, funnel: 0.35, pucker: 0.15 }, step: 2 };
+  if (pair === 'ph') return { frame: { viseme: 'viseme_FF', weight: 0.7, jaw: 0.16, funnel: 0.0, pucker: 0.0 }, step: 2 };
+  if (pair === 'oo') return { frame: { viseme: 'viseme_U', weight: 0.8, jaw: 0.34, funnel: 0.3, pucker: 0.5 }, step: 2 };
+  if (pair === 'ee') return { frame: { viseme: 'viseme_I', weight: 0.78, jaw: 0.22, funnel: 0.0, pucker: 0.0 }, step: 2 };
+
+  const ch = clean[i];
+  if (ch === ' ' || ch === ',' || ch === '.' || ch === ';' || ch === ':' || ch === '—' || ch === '-') {
+    return { frame: { viseme: '', weight: 0, jaw: 0.03, funnel: 0, pucker: 0 }, step: 1 };
+  }
+  switch (ch) {
+    case 'a': return { frame: { viseme: 'viseme_aa', weight: 0.85, jaw: 0.58, funnel: 0.05, pucker: 0.0 }, step: 1 };
+    case 'e': return { frame: { viseme: 'viseme_E', weight: 0.75, jaw: 0.36, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 'i': case 'y': return { frame: { viseme: 'viseme_I', weight: 0.72, jaw: 0.24, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 'o': return { frame: { viseme: 'viseme_O', weight: 0.82, jaw: 0.48, funnel: 0.42, pucker: 0.22 }, step: 1 };
+    case 'u': case 'w': return { frame: { viseme: 'viseme_U', weight: 0.78, jaw: 0.3, funnel: 0.25, pucker: 0.48 }, step: 1 };
+    case 'p': case 'b': case 'm': return { frame: { viseme: 'viseme_PP', weight: 0.8, jaw: 0.04, funnel: 0.0, pucker: 0.05 }, step: 1 };
+    case 'f': case 'v': return { frame: { viseme: 'viseme_FF', weight: 0.72, jaw: 0.16, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 't': case 'd': return { frame: { viseme: 'viseme_DD', weight: 0.65, jaw: 0.25, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 'k': case 'g': case 'c': case 'q': return { frame: { viseme: 'viseme_kk', weight: 0.65, jaw: 0.32, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 's': case 'z': case 'x': return { frame: { viseme: 'viseme_SS', weight: 0.68, jaw: 0.18, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 'n': case 'l': return { frame: { viseme: 'viseme_nn', weight: 0.62, jaw: 0.24, funnel: 0.0, pucker: 0.0 }, step: 1 };
+    case 'r': return { frame: { viseme: 'viseme_RR', weight: 0.65, jaw: 0.26, funnel: 0.2, pucker: 0.12 }, step: 1 };
+    default: return { frame: { viseme: 'viseme_E', weight: 0.4, jaw: 0.24, funnel: 0.0, pucker: 0.0 }, step: 1 };
+  }
+}
+
+interface SpeechTimeline {
   text: string;
-  weights: number[];
+  frames: VisemeFrame[];
   stepSec: number;
   duration: number;
   startedAt: number;
 }
 
 function buildTimeline(text: string, startedAt: number): SpeechTimeline {
-  const weights: number[] = [];
+  const frames: VisemeFrame[] = [];
   const clean = text.toLowerCase();
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    if (ch === ' ' || ch === ',' || ch === '.' || ch === ';' || ch === ':' || ch === '—') {
-      weights.push(0.05);
-    } else {
-      weights.push(VISEME_JAW[ch] ?? 0.3);
-    }
+  for (let i = 0; i < clean.length; ) {
+    const { frame, step } = charToViseme(clean, i);
+    frames.push(frame);
+    i += step;
   }
-  const stepSec = 0.055;
-  const duration = Math.max(1.8, Math.min(11, weights.length * stepSec));
-  return { text, weights, stepSec, duration, startedAt };
+  const stepSec = 0.062;
+  const duration = Math.max(2.0, Math.min(12, frames.length * stepSec));
+  return { text, frames, stepSec, duration, startedAt };
 }
 
 function wrapLines(g: CanvasRenderingContext2D, text: string, maxW: number): string[] {
@@ -52,11 +81,41 @@ function wrapLines(g: CanvasRenderingContext2D, text: string, maxW: number): str
   return lines;
 }
 
+const ALL_VISEMES = [
+  'viseme_PP', 'viseme_FF', 'viseme_TH', 'viseme_DD', 'viseme_kk', 'viseme_CH',
+  'viseme_SS', 'viseme_nn', 'viseme_RR', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O', 'viseme_U',
+];
+
+function disposeAvatarTree(root: THREE.Object3D) {
+  root.parent?.remove(root);
+  const mats = new Set<THREE.Material>();
+  const geos = new Set<THREE.BufferGeometry>();
+  const texs = new Set<THREE.Texture>();
+  root.traverse(o => {
+    const sm = o as THREE.SkinnedMesh;
+    if (sm.isSkinnedMesh && sm.skeleton?.boneTexture) {
+      texs.add(sm.skeleton.boneTexture);
+    }
+    const m = o as THREE.Mesh;
+    if (m.geometry) geos.add(m.geometry);
+    if (m.material) {
+      const list = Array.isArray(m.material) ? m.material : [m.material];
+      for (const mat of list) {
+        mats.add(mat);
+        for (const val of Object.values(mat)) {
+          if (val && (val as THREE.Texture).isTexture) texs.add(val as THREE.Texture);
+        }
+      }
+    }
+  });
+  for (const t of texs) t.dispose();
+  for (const m of mats) m.dispose();
+  for (const g of geos) g.dispose();
+}
+
 export class RightsOfficerNPC {
   readonly group = new THREE.Group();
   readonly body = new THREE.Group();
-  readonly head = new THREE.Group();
-  readonly jaw: THREE.Mesh;
   readonly bubble: Panel;
 
   private baseYaw: number;
@@ -64,9 +123,28 @@ export class RightsOfficerNPC {
   private timeline: SpeechTimeline | null = null;
   private bubbleText = '';
   private bubblePrompt = '';
-  private jawOpen = 0;
   private speaking = false;
   private lastAnswer = '';
+
+  // Lazy-loaded rigged human avatar state
+  private avatarRoot: THREE.Object3D | null = null;
+  private morphMeshes: THREE.Mesh[] = [];
+  private bones = new Map<string, { bone: THREE.Bone; rest: THREE.Quaternion }>();
+  private loadToken = 0;
+  private loading = false;
+  private loaded = false;
+  private loadError = '';
+  private skinnedMeshCount = 0;
+  private morphTargetCount = 0;
+
+  // Live animation values
+  private morphWeights = new Map<string, number>();
+  private jawOpen = 0;
+  private activeViseme = '';
+  private blinkVal = 0;
+  private nextBlinkAt = 2.6;
+  private blinkStartAt = -1;
+  private headNod = 0;
 
   constructor(pos: [number, number, number], baseYaw: number) {
     this.baseYaw = baseYaw;
@@ -75,78 +153,160 @@ export class RightsOfficerNPC {
     this.body.rotation.y = baseYaw;
     this.group.add(this.body);
 
-    const suitMat = new THREE.MeshLambertMaterial({ color: '#1b2640' });
-    const shirtMat = new THREE.MeshLambertMaterial({ color: '#e8e2d5' });
-    const tieMat = new THREE.MeshLambertMaterial({ color: '#d4a24c' });
-    const skinMat = new THREE.MeshLambertMaterial({ color: '#d9b18e' });
-    const hairMat = new THREE.MeshLambertMaterial({ color: '#241b16' });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: '#0d1018' });
-    const mouthMat = new THREE.MeshBasicMaterial({ color: '#2a1215' });
+    // Local warm key + soft cool fill lights for the human avatar (live inside Stop 6 group only)
+    const keyLight = new THREE.PointLight('#ffe6c8', 2.3, 4.8, 1.5);
+    keyLight.position.set(0.42, 1.96, 1.05);
+    this.body.add(keyLight);
 
-    // Torso (seated/standing behind desk, low-poly)
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.24), suitMat);
-    torso.position.set(0, 1.06, 0);
-    this.body.add(torso);
+    const fillLight = new THREE.PointLight('#cfe0ff', 1.05, 4.5, 1.5);
+    fillLight.position.set(-0.75, 1.58, 0.85);
+    this.body.add(fillLight);
 
-    // Shirt collar + gold tie
-    const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.255), shirtMat);
-    shirt.position.set(0, 1.15, 0.005);
-    this.body.add(shirt);
-
-    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.265), tieMat);
-    tie.position.set(0, 1.13, 0.008);
-    this.body.add(tie);
-
-    // Shoulders / arms resting near desk
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.14), suitMat);
-      arm.position.set(side * 0.29, 1.02, 0.06);
-      arm.rotation.x = -0.35;
-      this.body.add(arm);
-    }
-
-    // Neck + Head group
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.1, 8), skinMat);
-    neck.position.set(0, 1.38, 0);
-    this.body.add(neck);
-
-    this.head.position.set(0, 1.54, 0);
-    this.body.add(this.head);
-
-    const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), skinMat);
-    cranium.position.set(0, 0.02, 0);
-    this.head.add(cranium);
-
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.255, 0.09, 0.255), hairMat);
-    hair.position.set(0, 0.135, -0.01);
-    this.head.add(hair);
-
-    // Glasses frames (subtle gold executive look)
-    const frameMat = new THREE.MeshBasicMaterial({ color: '#f5c56b' });
-    for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.015), eyeMat);
-      eye.position.set(side * 0.055, 0.035, 0.128);
-      this.head.add(eye);
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.048, 0.01), frameMat);
-      lens.position.set(side * 0.055, 0.035, 0.124);
-      this.head.add(lens);
-    }
-
-    // Animated Jaw (pivots / drops for viseme lip-sync)
-    this.jaw = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.16), skinMat);
-    this.jaw.position.set(0, -0.095, 0.045);
-    this.head.add(this.jaw);
-
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.022, 0.015), mouthMat);
-    mouth.position.set(0, -0.055, 0.122);
-    this.head.add(mouth);
-
-    // Floating 3D Speech Bubble above NPC head
+    // Floating 3D Speech Bubble above the Rights Officer's head
     this.bubble = new Panel(960, 340, 1.48, 0, p => this.drawBubble(p));
-    this.bubble.mesh.position.set(0, 2.16, 0.08);
+    this.bubble.mesh.position.set(0, 2.22, 0.08);
     this.bubble.mesh.rotation.y = baseYaw;
     this.bubble.mesh.visible = false;
     this.group.add(this.bubble.mesh);
+  }
+
+  async load(): Promise<void> {
+    if (this.loaded || this.loading) return;
+    const token = ++this.loadToken;
+    this.loading = true;
+    this.loadError = '';
+    try {
+      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+        import('three/examples/jsm/loaders/GLTFLoader.js'),
+        import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+      ]);
+      if (token !== this.loadToken) return;
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      const gltf = await loader.loadAsync(AVATAR_URL);
+      if (token !== this.loadToken) {
+        disposeAvatarTree(gltf.scene);
+        return;
+      }
+
+      const root = gltf.scene;
+      // Measure & normalize to natural human height (~1.68 m) with feet at y = 0
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      if (size.y > 0.1) {
+        const sc = 1.68 / size.y;
+        root.scale.setScalar(sc);
+        root.updateMatrixWorld(true);
+        const box2 = new THREE.Box3().setFromObject(root);
+        root.position.y -= box2.min.y;
+      }
+
+      this.morphMeshes = [];
+      this.bones.clear();
+      this.skinnedMeshCount = 0;
+      const uniqueTargets = new Set<string>();
+
+      root.traverse(o => {
+        if ((o as THREE.Bone).isBone) {
+          const b = o as THREE.Bone;
+          if (!this.bones.has(b.name)) {
+            this.bones.set(b.name, { bone: b, rest: b.quaternion.clone() });
+          }
+        }
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          m.frustumCulled = false;
+          if ((m as THREE.SkinnedMesh).isSkinnedMesh) this.skinnedMeshCount++;
+          if (m.morphTargetDictionary && m.morphTargetInfluences) {
+            this.morphMeshes.push(m);
+            for (const k of Object.keys(m.morphTargetDictionary)) uniqueTargets.add(k);
+          }
+          // Make materials respond nicely to our local Stop 6 lights without needing an envMap
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mat of mats) {
+            const std = mat as THREE.MeshStandardMaterial;
+            if (std.isMeshStandardMaterial) {
+              std.roughness = Math.max(0.45, std.roughness ?? 0.65);
+              std.metalness = Math.min(0.15, std.metalness ?? 0.0);
+              std.needsUpdate = true;
+            }
+          }
+        }
+      });
+
+      this.morphTargetCount = uniqueTargets.size;
+      this.avatarRoot = root;
+      this.body.add(root);
+      this.applyRelaxedDeskPose(0);
+      this.loaded = true;
+    } catch (err) {
+      this.loadError = String((err as Error)?.message ?? err);
+      console.error('Failed to load Rights Officer avatar:', err);
+    } finally {
+      if (token === this.loadToken) this.loading = false;
+    }
+  }
+
+  unload() {
+    this.loadToken++;
+    this.stop();
+    this.loading = false;
+    this.loaded = false;
+    if (this.avatarRoot) {
+      disposeAvatarTree(this.avatarRoot);
+      this.avatarRoot = null;
+    }
+    this.morphMeshes = [];
+    this.bones.clear();
+    this.morphWeights.clear();
+    this.skinnedMeshCount = 0;
+    this.morphTargetCount = 0;
+    this.bubble.mesh.visible = false;
+  }
+
+  private setBoneOffset(name: string, rx: number, ry: number, rz: number) {
+    const entry = this.bones.get(name);
+    if (!entry) return;
+    const qOff = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
+    entry.bone.quaternion.copy(entry.rest).multiply(qOff);
+  }
+
+  private applyRelaxedDeskPose(now: number) {
+    const breath = Math.sin(now * 1.85);
+    // Subtle chest breathing
+    this.setBoneOffset('Spine', breath * 0.008, 0, 0);
+    this.setBoneOffset('Spine1', breath * 0.015, 0, 0);
+    this.setBoneOffset('Spine2', breath * 0.012, 0, 0);
+
+    // Relaxed standing-at-desk arms (lowers Mixamo/MPFB T-pose arms smoothly down & forward)
+    this.setBoneOffset('LeftShoulder', 0.04, 0, -0.06);
+    this.setBoneOffset('RightShoulder', 0.04, 0, 0.06);
+    this.setBoneOffset('LeftArm', 0.22, 0.08, 1.12);
+    this.setBoneOffset('RightArm', 0.22, -0.08, -1.12);
+    this.setBoneOffset('LeftForeArm', 0.42, 0.12, 0.12);
+    this.setBoneOffset('RightForeArm', 0.42, -0.12, -0.12);
+
+    // Natural idle head sway + gentle nod while speaking
+    const swayY = Math.sin(now * 0.7) * 0.045;
+    const swayZ = Math.sin(now * 0.95) * 0.022;
+    const nodX = this.speaking ? Math.sin(now * 4.2) * 0.045 + this.headNod : Math.sin(now * 1.1) * 0.015;
+    this.setBoneOffset('Neck', nodX * 0.4, swayY * 0.4, swayZ * 0.4);
+    this.setBoneOffset('Head', nodX * 0.6, swayY * 0.6, swayZ * 0.6);
+  }
+
+  private applyMorph(name: string, target: number, dt: number, speed = 20) {
+    const cur = this.morphWeights.get(name) ?? 0;
+    const next = cur + (target - cur) * Math.min(1, dt * speed);
+    this.morphWeights.set(name, next);
+    for (const m of this.morphMeshes) {
+      const idx = m.morphTargetDictionary?.[name];
+      if (idx !== undefined && m.morphTargetInfluences) {
+        m.morphTargetInfluences[idx] = next;
+      }
+    }
+    return next;
   }
 
   private drawBubble(p: Panel) {
@@ -174,6 +334,7 @@ export class RightsOfficerNPC {
     this.lastAnswer = text;
     this.timeline = buildTimeline(text, now);
     this.speaking = true;
+    this.headNod = 0.04;
     this.bubble.mesh.visible = true;
     this.bubble.dirty = true;
 
@@ -188,9 +349,9 @@ export class RightsOfficerNPC {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
         utt.rate = 1.03;
-        utt.pitch = 0.94;
+        utt.pitch = 1.02;
         utt.onend = () => { this.speaking = false; this.bubble.dirty = true; };
-        utt.onerror = () => { /* timeline still drives jaw */ };
+        utt.onerror = () => { /* timeline still drives lip-sync */ };
         window.speechSynthesis.speak(utt);
       }
     } catch {
@@ -202,8 +363,7 @@ export class RightsOfficerNPC {
     this.speaking = false;
     this.timeline = null;
     this.jawOpen = 0;
-    this.jaw.position.y = -0.095;
-    this.jaw.rotation.x = 0;
+    this.activeViseme = '';
     try {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -220,18 +380,25 @@ export class RightsOfficerNPC {
     while (diff < -Math.PI) diff += Math.PI * 2;
     this.body.rotation.y += diff * Math.min(1, dt * 6);
     this.bubble.mesh.rotation.y = this.body.rotation.y;
+    this.headNod *= Math.max(0, 1 - dt * 3);
 
-    // Gentle idle breathing + head nod
-    this.head.position.y = 1.54 + Math.sin(now * 2.1) * 0.008;
-    this.head.rotation.z = Math.sin(now * 1.1) * 0.025;
-
-    // Viseme jaw animation
+    // Viseme & ARKit lip-sync timeline
     let targetJaw = 0;
+    let targetFunnel = 0;
+    let targetPucker = 0;
+    let targetViseme = '';
+    let targetVisemeWeight = 0;
+
     if (this.timeline) {
       const elapsed = now - this.timeline.startedAt;
       if (elapsed >= 0 && elapsed < this.timeline.duration) {
-        const idx = Math.floor(elapsed / this.timeline.stepSec) % Math.max(1, this.timeline.weights.length);
-        targetJaw = this.timeline.weights[idx] ?? 0.25;
+        const idx = Math.floor(elapsed / this.timeline.stepSec) % Math.max(1, this.timeline.frames.length);
+        const f = this.timeline.frames[idx];
+        targetViseme = f.viseme;
+        targetVisemeWeight = f.weight;
+        targetJaw = f.jaw;
+        targetFunnel = f.funnel;
+        targetPucker = f.pucker;
         this.speaking = true;
       } else {
         this.timeline = null;
@@ -241,9 +408,42 @@ export class RightsOfficerNPC {
         }
       }
     }
-    this.jawOpen += (targetJaw - this.jawOpen) * Math.min(1, dt * 22);
-    this.jaw.position.y = -0.095 - this.jawOpen * 0.036;
-    this.jaw.rotation.x = this.jawOpen * 0.34;
+
+    // Natural eye blink every 3-5 seconds
+    if (this.blinkStartAt < 0 && now >= this.nextBlinkAt) {
+      this.blinkStartAt = now;
+    }
+    let targetBlink = 0;
+    if (this.blinkStartAt >= 0) {
+      const be = now - this.blinkStartAt;
+      if (be < 0.08) targetBlink = be / 0.08;
+      else if (be < 0.18) targetBlink = 1 - (be - 0.08) / 0.1;
+      else {
+        this.blinkStartAt = -1;
+        this.nextBlinkAt = now + 3.0 + ((now * 1.37) % 2.0);
+      }
+    }
+
+    this.activeViseme = targetViseme;
+    if (this.loaded) {
+      this.applyRelaxedDeskPose(now);
+      this.jawOpen = this.applyMorph('jawOpen', targetJaw, dt, 22);
+      this.applyMorph('mouthFunnel', targetFunnel, dt, 20);
+      this.applyMorph('mouthPucker', targetPucker, dt, 20);
+      const smile = this.speaking ? 0.18 : 0.12;
+      this.applyMorph('mouthSmileLeft', smile, dt, 8);
+      this.applyMorph('mouthSmileRight', smile, dt, 8);
+      this.applyMorph('browInnerUp', this.speaking ? 0.12 + Math.sin(now * 3.1) * 0.06 : 0.02, dt, 10);
+
+      for (const v of ALL_VISEMES) {
+        this.applyMorph(v, v === targetViseme ? targetVisemeWeight : 0, dt, 24);
+      }
+
+      this.blinkVal = this.applyMorph('eyeBlinkLeft', targetBlink, dt, 35);
+      this.applyMorph('eyeBlinkRight', targetBlink, dt, 35);
+    } else {
+      this.jawOpen += (targetJaw - this.jawOpen) * Math.min(1, dt * 22);
+    }
 
     if (this.bubble.mesh.visible) {
       this.bubble.redraw(now, 0.08);
@@ -251,12 +451,27 @@ export class RightsOfficerNPC {
   }
 
   get state() {
+    let maxMorph = 0;
+    for (const [k, v] of this.morphWeights.entries()) {
+      if ((k === 'jawOpen' || k.startsWith('viseme_') || k === 'mouthFunnel' || k === 'mouthPucker') && v > maxMorph) {
+        maxMorph = v;
+      }
+    }
     return {
       speaking: this.speaking,
       bubbleVisible: this.bubble.mesh.visible,
       answer: this.lastAnswer,
       prompt: this.bubblePrompt,
       jawOpen: +this.jawOpen.toFixed(3),
+      maxSpeechMorph: +maxMorph.toFixed(3),
+      activeViseme: this.activeViseme,
+      blinkValue: +this.blinkVal.toFixed(3),
+      avatarLoaded: this.loaded,
+      avatarLoading: this.loading,
+      avatarError: this.loadError,
+      skinnedMeshCount: this.skinnedMeshCount,
+      morphTargetCount: this.morphTargetCount,
+      boneCount: this.bones.size,
       yaw: +this.body.rotation.y.toFixed(3),
       targetYaw: +this.targetYaw.toFixed(3),
       baseYaw: +this.baseYaw.toFixed(3),

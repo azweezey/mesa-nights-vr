@@ -331,6 +331,7 @@ boot()
       /** QA: turn the desktop camera to face a world point. */
       face(p: { x: number; y: number; z: number }) { const c = new THREE.Vector3(); camera.getWorldPosition(c); const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; yaw = Math.atan2(-dx, -dz) - rig.rotation.y; pitch = Math.atan2(dy, Math.hypot(dx, dz)); applyLook(); rig.updateMatrixWorld(true); },
       look(yawDeg: number, pitchDeg: number) { yaw = yawDeg * Math.PI / 180; pitch = pitchDeg * Math.PI / 180; applyLook(); rig.updateMatrixWorld(true); },
+      moveTo(x: number, y: number, z: number) { rig.position.set(x, y, z); rig.updateMatrixWorld(true); },
       /** QA: the THREE namespace's Vector3, for scripted stick swings. */
       vec: (x: number, y: number, z: number) => new THREE.Vector3(x, y, z),
       /** QA: screen pixel of an audio control, so tests click it through the real mouse-ray path. */

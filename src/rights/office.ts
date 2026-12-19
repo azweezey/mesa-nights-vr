@@ -362,11 +362,11 @@ export function createRightsOffice(scene: THREE.Scene, audio: StudioAudio, getHe
     npc.speak(label, text, lastNow, getHeadWorld());
   }
 
-  const npcPanel = new Panel(920, 480, 1.28, 0, drawNpcPanel);
-  npcPanel.mesh.position.set(41.55, 1.08, -60.32);
+  const npcPanel = new Panel(920, 480, 1.14, 0, drawNpcPanel);
+  npcPanel.mesh.position.set(41.52, 0.88, -60.22);
   npcPanel.mesh.rotation.order = 'YXZ';
   npcPanel.mesh.rotation.y = -0.52;
-  npcPanel.mesh.rotation.x = -0.22;
+  npcPanel.mesh.rotation.x = -0.44;
   root.add(npcPanel.mesh);
 
   npcPanel.ctls.push(
@@ -439,8 +439,9 @@ export function createRightsOffice(scene: THREE.Scene, audio: StudioAudio, getHe
       inspector.dirty = true;
       npcPanel.dirty = true;
       updateStatusLights();
+      void npc.load();
     } else {
-      npc.stop();
+      npc.unload();
     }
   }
 
