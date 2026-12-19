@@ -113,7 +113,8 @@ A wall of switches in the control room, inspired by the *ideas* in Chrome Music 
 | CHORDS & ARPS | the 6 chords in the song's key (D minor for Barbie) | tap a chord; ARP UP / ARP UP-DOWN / STRUM; PROGRESSION cycles i–v–VI–iv one per bar; OCT −/+ |
 | SPECTROGRAM | scrolling picture of the sound | MASTER OUT or MIC |
 | DRUM KIT | the playable kit (to your right), same as before | sticks = controllers (see the drum section above) |
-| GUITAR, DJ DECKS | greyed out: coming soon | — |
+| GUITAR | greyed out: coming soon | — |
+| DJ DECKS | a 2-deck DJ booth (see below) | see below |
 
 **Wall buttons:** PLAY runs the lab tools on their own. If the song is playing (mixer PLAY), every tool locks to the song's tempo and beat grid (153.5 bpm for Barbie), including after a seek. **● REC** does a 4-beat count-in, plays the song from START and records the lab output. PLAY TAKE plays it back over the song. SAVE LAB WAV downloads `mesa-nights_<song>_lab_takeN.wav` (stereo, 48 kHz, 16-bit). STOP ALL stops everything. −10s / +10s moves the START point.
 
@@ -127,7 +128,7 @@ A wall of switches in the control room, inspired by the *ideas* in Chrome Music 
 
 **Proof:** `node scripts/lab-test.mjs <url> proof/lab` covers 18 checks. Screenshots: `proof/lab/lab-wall-idle.png`, `lab-songmaker-rhythm.png`, `lab-chords.png`, `lab-spectrogram.png`, `lab-recording.png`.
 
-**Next:** headset feedback on panel height and poke feel, then guitar and DJ decks.
+**Next:** headset feedback on panel height and poke feel, then guitar.
 
 ## What's at each stop
 1. **The entrance** · gold wire-lattice passage under the MESA NIGHTS wordmark; the front doors swing open after a moment.
@@ -219,3 +220,28 @@ Reuses the shared decoded Mesa Nights stems (**Barbie Is a Bitch**, 6 AAC stems)
 - **Grab & move orbs:** point and hold trigger (or pinch/drag with hands, or mouse-drag on desktop) on any orb to sculpt your own 3D stage layout; its `PannerNode` tracks it live.
 - **Control podium (waist height at front edge):** `PLAY / PAUSE`, `STOP`, `3D SPATIAL / FLAT STEREO` A/B toggle, `RESET LAYOUT`, live closest-stem readout, and 6 stem pills with `MUTE` / `SOLO` toggles (or poke an orb directly in VR).
 - **Quest 2 budget:** ~21 draw calls at Stop 6 (target < 60), Stop 4 unchanged at 100 draw calls, Rights Office (Stop 7) untouched.
+
+## New (Dec 19 2026): DJ DECKS (Music Lab wall, stop 4)
+
+Flip the **DJ DECKS** switch on the Music Lab wall (stop 4, turn left). It is off by default. A waist-high DJ booth appears
+on the open floor on the left side of the control room, clear of the mixing console, the wall and the drum kit.
+Its code is its own chunk and the turntable model loads only when you switch it on. Switching it off, or leaving stop 4,
+stops both decks, disconnects the audio and frees every mesh, material and panel.
+
+- **Deck A (left):** *Barbie Is a Bitch*. **Deck B (right):** *Show Me on the Floor*. Both are Josh's own Mesa Nights tracks,
+  each deck summing that song's bundled stems. The turntables are the Bob-built `models/dj-turntable.glb`, merged down to
+  5 draw calls per deck (spinning record, body, pitch knob, grip, LED). Both decks share materials.
+- **Each deck:** **▶ PLAY / ❚❚ PAUSE** and **CUE** on the panel on the front of the booth, or the mixer's **▶ A / ▶ B**.
+  The physical **start/stop button** on the deck also toggles play (point + trigger, or poke it).
+  **CUE** while paused sets the cue point. While playing, it jumps back to the cue point and pauses.
+  **PITCH** slider: −8 % to +8 %. You can also grab and drag the physical pitch knob on the deck.
+  The record, label and platter spin while the deck plays, at the current speed.
+- **Scratch / nudge:** grab the vinyl (point + hold trigger, pinch, or mouse drag) and move around it. Moving it forward
+  speeds the track up, moving it back scrubs backwards. Let go and the deck carries on as before.
+- **Centre mixer:** **CROSSFADER** A ↔ B (equal-power), **VOL A / VOL B** faders, **BASS KILL** (high-pass) and
+  **FILTER** (low-pass) per deck. The readout shows each deck's track, bpm at the current pitch, pitch %, time and play state,
+  plus the crossfader position.
+- **Record a mix:** the DJ output goes to the mixer's **LAB** strip, so the wall's **● REC** / **⤓ SAVE LAB WAV** records it.
+- **Proof:** `node scripts/dj-test.mjs <url> proof/dj`. Screenshots: `proof/dj/dj-decks-overview.png`, `dj-decks-closeup.png`.
+
+**Credit:** turntable model made with [Bob](https://github.com/Bndrwe/bob) (MIT), a scriptable 3D modelling tool.

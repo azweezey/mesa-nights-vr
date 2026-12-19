@@ -20,7 +20,7 @@ const SWITCHES: SwitchDef[] = [
   { id: 'spectrogram', label: ['SPECTRO-', 'GRAM'], slot: [-1.05, -0.42] },
   { id: 'drums', label: ['DRUM', 'KIT'] },
   { id: 'guitar', label: ['GUITAR'], soon: true },
-  { id: 'dj', label: ['DJ', 'DECKS'], soon: true },
+  { id: 'dj', label: ['DJ', 'DECKS'] },
 ];
 // one dynamic import per tool: Vite emits each as its own chunk, fetched the first time its switch goes on
 const LOADERS: Record<string, () => Promise<{ create(c: LabCtx): LabTool }>> = {
@@ -68,7 +68,12 @@ export function createLabWall(scene: THREE.Scene, spot: { at: V3; look: V3 }, au
     const st = tools[id], def = SWITCHES.find(s => s.id === id)!; if (def.soon || st.status !== 'off') return;
     const gen = ++st.gen; st.status = 'loading'; st.error = ''; wall.dirty = true; eng.resume();
     try {
-      if (id === 'drums') {
+      if (id === 'dj') {
+        // DJ DECKS: its own chunk + the Bob turntable GLB, a booth placed in the room (not on the wall)
+        const mod = await import('./dj'); if (st.gen !== gen) return;
+        st.tool = await mod.create({ eng, scene, addPanel: audio.addPanel, removePanel: audio.removePanel, active: () => st.gen === gen });
+        if (st.gen !== gen) { st.tool.dispose(); st.tool = null; return; }
+      } else if (id === 'drums') {
         const mod = await import('../audio/drums'); if (st.gen !== gen) return;
         const kit = mod.createDrumKit(scene, spot, eng); ctrls.forEach((c, i) => c && kit.attach(i, c)); audio.addPanel(kit.panel); kit.setStop(root.visible ? 'studio' : '');
         st.kit = kit;
@@ -188,11 +193,16 @@ export function createLabWall(scene: THREE.Scene, spot: { at: V3; look: V3 }, au
   return {
     root, wall, transport, tools, rec, log, toggle, poke,
     kit: () => tools.drums.kit,
+    dj: () => tools.dj.tool,
+    djPress: (pid: string, rc: THREE.Raycaster) => tools.dj.tool?.press?.(pid, rc) ?? false,
+    djDrag: (pid: string, rc: THREE.Raycaster) => tools.dj.tool?.drag?.(pid, rc),
+    djRelease: (pid: string) => tools.dj.tool?.release?.(pid) ?? false,
+    djDragging: (pid: string) => tools.dj.tool?.dragging?.(pid) ?? false,
     tool: (id: ToolId) => tools[id].tool,
     setController(i: number, c: THREE.Object3D) { ctrls[i] = c; tools.drums.kit?.attach(i, c); },
     setStop(id: string) {
       const here = id === 'studio'; root.visible = here; tools.drums.kit?.setStop(id);
-      if (!here) { if (rec.state !== 'idle') void stopAll(); labPlaying = false; }
+      if (!here) { if (rec.state !== 'idle') void stopAll(); labPlaying = false; turnOff('dj'); }
     },
     ctlWorld(id: string) { const c = wall.ctls.find(x => x.id === id)!; return wall.worldAt(c.x + c.w / 2, c.y + c.h / 2); },
     tick(now: number) {

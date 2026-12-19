@@ -206,9 +206,9 @@ const hands: Hand[] = [0, 1].map(i => {
   const h: Hand = { idx: i, onPanel: false, xhand, ctrl, ray, source: null, aiming: false, stickAim: false, turned: false, hover: null, ab: [false, false] };
   ctrl.addEventListener('connected', e => { h.source = (e as unknown as { data: XRInputSource }).data; ray.visible = true; body.visible = !h.source.hand; });
   ctrl.addEventListener('disconnected', () => { h.source = null; ray.visible = false; h.aiming = false; });
-  const pressPanel = () => { ctrl.getWorldPosition(origin); ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q); raycaster.set(origin, dir); raycaster.far = 6; return audio.press('hand' + i, raycaster) || roommix.press('hand' + i, raycaster); };
+  const pressPanel = () => { ctrl.getWorldPosition(origin); ctrl.getWorldQuaternion(q); dir.set(0, 0, -1).applyQuaternion(q); raycaster.set(origin, dir); raycaster.far = 6; return audio.press('hand' + i, raycaster) || roommix.press('hand' + i, raycaster) || lab.djPress('hand' + i, raycaster); };
   ctrl.addEventListener('selectstart', () => { audio.resume(); if (h.hover) { if (h.hover.enabled) h.hover.action(); } else if (!pressPanel()) h.aiming = true; });
-  ctrl.addEventListener('selectend', () => { audio.release('hand' + i); roommix.release('hand' + i); if (h.aiming && target.valid && activeAim === h) teleportTo(target.point.clone()); h.aiming = false; });
+  ctrl.addEventListener('selectend', () => { audio.release('hand' + i); roommix.release('hand' + i); lab.djRelease('hand' + i); if (h.aiming && target.valid && activeAim === h) teleportTo(target.point.clone()); h.aiming = false; });
   return h;
 });
 const target = { valid: false, point: new THREE.Vector3() };
@@ -247,6 +247,7 @@ function xrInput() {
     h.onPanel = !btnFirst && !!uiHit;
     if (audio.dragging('hand' + h.idx)) audio.drag('hand' + h.idx, raycaster);
     if (roommix.dragging('hand' + h.idx)) roommix.drag('hand' + h.idx, raycaster);
+    if (lab.djDragging('hand' + h.idx)) lab.djDrag('hand' + h.idx, raycaster);
     h.ray.scale.z = btnFirst ? hit.distance : uiHit ? uiHit.distance : 3;
     const gp = h.source.gamepad;
     if (gp) {
@@ -259,7 +260,7 @@ function xrInput() {
     }
     if ((h.aiming || h.stickAim) && !activeAim) activeAim = h;
   }
-  audio.endHover(); lab.poke(pokePts); roommix.poke(pokePts, clockT); rights.poke(pokePts);
+  audio.endHover(); lab.poke(pokePts); lab.dj()?.poke?.(pokePts); roommix.poke(pokePts, clockT); rights.poke(pokePts);
   for (const b of buttons) b.setHover(hands.some(h => h.hover === b));
   if (activeAim && !busy) aimArc(activeAim); else { arc.visible = false; marker.visible = false; if (!activeAim) target.valid = false; }
   activeAimLast = activeAim;
@@ -272,9 +273,10 @@ function applyLook() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
 const mouseRay = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); raycaster.far = 10; return raycaster; };
 canvas.addEventListener('pointerdown', e => { audio.resume(); if (!renderer.xr.isPresenting && audio.press('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; }
   if (!renderer.xr.isPresenting && roommix.press('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; }
-  if (!renderer.xr.isPresenting && lab.kit()?.click(mouseRay(e))) return; dragging = true; downX = lx = e.clientX; downY = ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  if (!renderer.xr.isPresenting && lab.kit()?.click(mouseRay(e))) return;
+  if (!renderer.xr.isPresenting && lab.djPress('mouse', mouseRay(e))) { canvas.setPointerCapture(e.pointerId); return; } dragging = true; downX = lx = e.clientX; downY = ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointerup', e => {
-  audio.release('mouse');
+  audio.release('mouse'); lab.djRelease('mouse');
   const wasOrb = roommix.release('mouse');
   if (!wasOrb && dragging && !renderer.xr.isPresenting && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
     const fl = roommix.pickFloor(mouseRay(e));
@@ -286,6 +288,7 @@ canvas.addEventListener('pointermove', e => {
   if (!renderer.xr.isPresenting) {
     if (audio.dragging('mouse')) { audio.drag('mouse', mouseRay(e)); return; }
     if (roommix.dragging('mouse')) { roommix.drag('mouse', mouseRay(e)); return; }
+    if (lab.djDragging('mouse')) { lab.djDrag('mouse', mouseRay(e)); return; }
     if (!dragging) { audio.beginHover(); audio.hoverWith(mouseRay(e)); roommix.hoverWith(mouseRay(e)); audio.endHover(); }
   }
   if (!dragging || renderer.xr.isPresenting) return; yaw += (e.clientX - lx) * 0.004; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - ly) * 0.004, -1.2, 1.2); lx = e.clientX; ly = e.clientY; applyLook(); });
@@ -326,6 +329,7 @@ boot()
       .catch(e => showError('Could not build a room.', e));
     (window as unknown as { __audio: object }).__audio = audio;
     (window as unknown as { __lab: object }).__lab = lab;
+    Object.defineProperty(window, '__dj', { get: () => lab.dj()?.api ?? null, configurable: true });
     (window as unknown as { __roommix: object }).__roommix = roommix;
     (window as unknown as { __rights: object }).__rights = rights;
     Object.defineProperty(window, '__drums', { get: () => lab.kit(), configurable: true });

@@ -13,7 +13,12 @@ export interface Transport {
   currentStep(): number;
 }
 export interface LabCtx { eng: Engine; ctx: AudioContext; transport: Transport; out: GainNode; group: THREE.Group; addPanel(p: Panel): void; removePanel(p: Panel): void }
-export interface LabTool { panels: Panel[]; tick?(now: number): void; dispose(): void; api: Record<string, unknown> }
+export interface LabTool {
+  panels: Panel[]; tick?(now: number): void; dispose(): void; api: Record<string, unknown>;
+  /** Optional 3D (non-panel) input, used by DJ DECKS: rays on meshes + poke points. */
+  press?(pid: string, rc: THREE.Raycaster): boolean; drag?(pid: string, rc: THREE.Raycaster): void; release?(pid: string): boolean;
+  dragging?(pid: string): boolean; poke?(points: THREE.Vector3[]): void;
+}
 
 export const midiHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];

@@ -100,7 +100,7 @@ await page.evaluate(() => { window.__lab.toggle('chords', false); window.__lab.t
 
 // ---- placeholders ----
 await clickWall('sw-guitar'); await sleep(300);
-ok('GUITAR and DJ DECKS are greyed "coming soon" (switch does nothing)', (await status('guitar')) === 'off' && !(await page.evaluate(() => window.__lab.wall.ctls.find(c => c.id === 'sw-dj').enabled())));
+ok('GUITAR is greyed "coming soon" (switch does nothing); DJ DECKS is enabled and off by default', (await status('guitar')) === 'off' && (await page.evaluate(() => window.__lab.wall.ctls.find(c => c.id === 'sw-dj').enabled())) && (await status('dj')) === 'off');
 
 // ---- GPU memory back to baseline after each tool is switched off ----
 const mem = {};
