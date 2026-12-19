@@ -1,0 +1,557 @@
+{
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
+  "errors": [],
+  "failed": [],
+  "checks": {
+    "DJ DECKS is enabled on the wall but OFF by default at stop 4 (nothing built, chunk + GLB not fetched)": {
+      "pass": true,
+      "detail": {
+        "dj": null,
+        "status": "off",
+        "enabled": true,
+        "booths": 0,
+        "chunks": [
+          "dj",
+          "dj"
+        ],
+        "models": [
+          200,
+          200
+        ]
+      }
+    },
+    "stop 4 idle draw calls unchanged (100 from the default view)": {
+      "pass": true,
+      "detail": {
+        "calls": 100,
+        "triangles": 68058,
+        "geometries": 170,
+        "textures": 45
+      }
+    },
+    "DJ DECKS switch (mouse ray) turns it on, fetching its own chunk and models/dj-turntable.glb": {
+      "pass": true,
+      "detail": {
+        "chunks": [
+          "dj",
+          "dj"
+        ],
+        "models": [
+          200,
+          200
+        ]
+      }
+    },
+    "both deck tracks decoded: A = Barbie Is a Bitch, B = Show Me on the Floor (Josh's Mesa Nights stems)": {
+      "pass": true,
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "bytes": 22422423,
+        "xf": 0.5,
+        "xfGains": [
+          0.707,
+          0.707
+        ],
+        "decks": [
+          {
+            "id": "A",
+            "title": "Barbie Is a Bitch",
+            "loaded": true,
+            "playing": false,
+            "pos": 0,
+            "dur": 172.8,
+            "pitch": 0,
+            "rate": 1,
+            "cue": 0,
+            "vol": 0.8,
+            "bassKill": false,
+            "filter": false,
+            "filterType": "lowpass",
+            "filterHz": 20000,
+            "scratching": false,
+            "angle": 0,
+            "level": 0,
+            "visible": true
+          },
+          {
+            "id": "B",
+            "title": "Show Me on the Floor",
+            "loaded": true,
+            "playing": false,
+            "pos": 0,
+            "dur": 146.7,
+            "pitch": 0,
+            "rate": 1,
+            "cue": 0,
+            "vol": 0.8,
+            "bassKill": false,
+            "filter": false,
+            "filterType": "lowpass",
+            "filterHz": 20000,
+            "scratching": false,
+            "angle": 0,
+            "level": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    "mixer LAB strip becomes active while DJ DECKS is on": {
+      "pass": true
+    },
+    "Deck A sits left of Deck B, both seated on the booth top (bottom = 0.88 m), upright (height ~0.13 m)": {
+      "pass": true,
+      "detail": [
+        {
+          "id": "A",
+          "min": [
+            -4.82,
+            0.88,
+            -43.21
+          ],
+          "max": [
+            -4.38,
+            1.01,
+            -42.87
+          ],
+          "meshes": 7
+        },
+        {
+          "id": "B",
+          "min": [
+            -3.62,
+            0.88,
+            -43.21
+          ],
+          "max": [
+            -3.18,
+            1.01,
+            -42.87
+          ],
+          "meshes": 7
+        }
+      ]
+    },
+    "booth is clear of the mixing console, the Music Lab wall and the drum kit, inside the room walls": {
+      "pass": true,
+      "detail": {
+        "min": [
+          -4.94,
+          0,
+          -43.38
+        ],
+        "max": [
+          -3.06,
+          1.14,
+          -42.6
+        ]
+      }
+    },
+    "Deck A PLAY (deck panel, mouse ray): playing, position and platter angle advance": {
+      "pass": true,
+      "detail": {
+        "id": "A",
+        "title": "Barbie Is a Bitch",
+        "loaded": true,
+        "playing": true,
+        "pos": 1.45,
+        "dur": 172.8,
+        "pitch": 0,
+        "rate": 1,
+        "cue": 0,
+        "vol": 0.8,
+        "bassKill": false,
+        "filter": false,
+        "filterType": "lowpass",
+        "filterHz": 20000,
+        "scratching": false,
+        "angle": -3.062,
+        "level": 0.056,
+        "visible": true
+      }
+    },
+    "Deck A audio reaches the mixer LAB bus (LAB analyser moves)": {
+      "pass": true,
+      "detail": {
+        "pkA": 0.047
+      }
+    },
+    "Deck A PAUSE: stops, position held": {
+      "pass": true,
+      "detail": {
+        "pausedPos": 2.69,
+        "after": 2.69
+      }
+    },
+    "Deck B physical start/stop button (mouse ray on the deck) starts it; platter spins": {
+      "pass": true,
+      "detail": {
+        "id": "B",
+        "title": "Show Me on the Floor",
+        "loaded": true,
+        "playing": true,
+        "pos": 1.19,
+        "dur": 146.7,
+        "pitch": 0,
+        "rate": 1,
+        "cue": 0,
+        "vol": 0.8,
+        "bassKill": false,
+        "filter": false,
+        "filterType": "lowpass",
+        "filterHz": 20000,
+        "scratching": false,
+        "angle": -2.545,
+        "level": 0.024,
+        "visible": true
+      }
+    },
+    "Deck B physical start/stop button again pauses it": {
+      "pass": true,
+      "detail": {
+        "id": "B",
+        "title": "Show Me on the Floor",
+        "loaded": true,
+        "playing": false,
+        "pos": 1.21,
+        "dur": 146.7,
+        "pitch": 0,
+        "rate": 1,
+        "cue": 0,
+        "vol": 0.8,
+        "bassKill": false,
+        "filter": false,
+        "filterType": "lowpass",
+        "filterHz": 20000,
+        "scratching": false,
+        "angle": -2.545,
+        "level": 0,
+        "visible": true
+      }
+    },
+    "Deck B PLAY / PAUSE on its deck panel works": {
+      "pass": true
+    },
+    "CUE: while paused sets the cue point; while playing jumps back to it and pauses": {
+      "pass": true,
+      "detail": {
+        "cueSet": 4.2,
+        "after": {
+          "id": "A",
+          "title": "Barbie Is a Bitch",
+          "loaded": true,
+          "playing": false,
+          "pos": 4.2,
+          "dur": 172.8,
+          "pitch": 0,
+          "rate": 1,
+          "cue": 4.2,
+          "vol": 0.8,
+          "bassKill": false,
+          "filter": false,
+          "filterType": "lowpass",
+          "filterHz": 20000,
+          "scratching": false,
+          "angle": -12.429,
+          "level": 0,
+          "visible": true
+        }
+      }
+    },
+    "PITCH sliders: A up to about +8 %, B down to about -8 % (rate follows)": {
+      "pass": true,
+      "detail": {
+        "pHi": 7.68,
+        "pLo": -7.68,
+        "rates": [
+          1.077,
+          0.923
+        ]
+      }
+    },
+    "pitch back to 0 %": {
+      "pass": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "CROSSFADER: left = A only, right = B only, centre = equal power (0.707 / 0.707)": {
+      "pass": true,
+      "detail": {
+        "xfL": {
+          "xf": 0.02,
+          "g": [
+            1,
+            0.031
+          ]
+        },
+        "xfR": {
+          "xf": 0.98,
+          "g": [
+            0.031,
+            1
+          ]
+        },
+        "xfC": {
+          "xf": 0.5,
+          "g": [
+            0.707,
+            0.707
+          ]
+        }
+      }
+    },
+    "Deck B volume fader moves down and back up": {
+      "pass": true,
+      "detail": {
+        "vB": 0.24999996365610644,
+        "back": 0.8000000916225556
+      }
+    },
+    "BASS KILL (A) = high-pass 320 Hz, FILTER (B) = low-pass 700 Hz": {
+      "pass": true,
+      "detail": {
+        "bk": {
+          "id": "A",
+          "title": "Barbie Is a Bitch",
+          "loaded": true,
+          "playing": false,
+          "pos": 4.2,
+          "dur": 172.8,
+          "pitch": 0,
+          "rate": 1,
+          "cue": 4.2,
+          "vol": 0.8,
+          "bassKill": true,
+          "filter": false,
+          "filterType": "highpass",
+          "filterHz": 320,
+          "scratching": false,
+          "angle": -12.429,
+          "level": 0,
+          "visible": true
+        },
+        "fl": {
+          "id": "B",
+          "title": "Show Me on the Floor",
+          "loaded": true,
+          "playing": false,
+          "pos": 2.06,
+          "dur": 146.7,
+          "pitch": 0,
+          "rate": 1,
+          "cue": 0,
+          "vol": 0.8000000916225556,
+          "bassKill": false,
+          "filter": true,
+          "filterType": "lowpass",
+          "filterHz": 700,
+          "scratching": false,
+          "angle": -3.94,
+          "level": 0,
+          "visible": true
+        }
+      }
+    },
+    "BASS KILL / FILTER toggle off again (flat)": {
+      "pass": true,
+      "detail": [
+        [
+          "lowpass",
+          20000
+        ],
+        [
+          "lowpass",
+          20000
+        ]
+      ]
+    },
+    "platter grab (mouse drag on the vinyl) enters scratch; one direction scrubs backwards, the other forwards; releasing hands back to play": {
+      "pass": true,
+      "detail": {
+        "clockwise": {
+          "before": 5.71,
+          "grabbed": true,
+          "duringPos": 4.75,
+          "releasedScratching": false,
+          "afterPos": 5.31,
+          "playing": true
+        },
+        "counterclockwise": {
+          "before": 5.31,
+          "grabbed": true,
+          "duringPos": 6.24,
+          "releasedScratching": false,
+          "afterPos": 7.01,
+          "playing": true
+        }
+      }
+    },
+    "Music Lab REC records the DJ mix (lab take non-silent)": {
+      "pass": true,
+      "detail": {
+        "secs": 3.17,
+        "peak": 0.182
+      }
+    },
+    "leaving stop 4 switches DJ DECKS off and frees it": {
+      "pass": true
+    },
+    "switching DJ DECKS off disposes everything: draw calls, geometries and textures back to the stop 4 baseline": {
+      "pass": true,
+      "detail": {
+        "base": {
+          "calls": 121,
+          "triangles": 85618,
+          "geometries": 195,
+          "textures": 50
+        },
+        "on": {
+          "calls": 139,
+          "triangles": 102576,
+          "geometries": 214,
+          "textures": 53
+        },
+        "off": {
+          "calls": 121,
+          "triangles": 85618,
+          "geometries": 195,
+          "textures": 50
+        }
+      }
+    },
+    "DJ audio stopped on switch off (LAB strip inactive again)": {
+      "pass": true
+    }
+  },
+  "chunks": [
+    "dj",
+    "dj"
+  ],
+  "models": [
+    200,
+    200
+  ],
+  "perf": {
+    "idleStop4": {
+      "calls": 100,
+      "triangles": 68058,
+      "geometries": 170,
+      "textures": 45
+    },
+    "onStop4DefaultView": {
+      "calls": 67,
+      "triangles": 62962,
+      "geometries": 185,
+      "textures": 48
+    },
+    "onBoothOverview": {
+      "calls": 144,
+      "triangles": 105278,
+      "geometries": 214,
+      "textures": 53
+    },
+    "onBoothCloseup": {
+      "calls": 139,
+      "triangles": 102576,
+      "geometries": 214,
+      "textures": 53
+    },
+    "memory": {
+      "base": {
+        "calls": 121,
+        "triangles": 85618,
+        "geometries": 195,
+        "textures": 50
+      },
+      "on": {
+        "calls": 139,
+        "triangles": 102576,
+        "geometries": 214,
+        "textures": 53
+      },
+      "off": {
+        "calls": 121,
+        "triangles": 85618,
+        "geometries": 195,
+        "textures": 50
+      }
+    }
+  },
+  "layout": {
+    "decks": [
+      {
+        "id": "A",
+        "min": [
+          -4.82,
+          0.88,
+          -43.21
+        ],
+        "max": [
+          -4.38,
+          1.01,
+          -42.87
+        ],
+        "meshes": 7
+      },
+      {
+        "id": "B",
+        "min": [
+          -3.62,
+          0.88,
+          -43.21
+        ],
+        "max": [
+          -3.18,
+          1.01,
+          -42.87
+        ],
+        "meshes": 7
+      }
+    ],
+    "bounds": {
+      "min": [
+        -4.94,
+        0,
+        -43.38
+      ],
+      "max": [
+        -3.06,
+        1.14,
+        -42.6
+      ]
+    },
+    "meshes": 18
+  },
+  "pitchKnobs": [
+    [
+      -0.048,
+      -0.048
+    ],
+    [
+      0.048,
+      0.048
+    ]
+  ],
+  "scratch": {
+    "clockwise": {
+      "before": 5.71,
+      "grabbed": true,
+      "duringPos": 4.75,
+      "releasedScratching": false,
+      "afterPos": 5.31,
+      "playing": true
+    },
+    "counterclockwise": {
+      "before": 5.31,
+      "grabbed": true,
+      "duringPos": 6.24,
+      "releasedScratching": false,
+      "afterPos": 7.01,
+      "playing": true
+    }
+  },
+  "pass": true
+}
