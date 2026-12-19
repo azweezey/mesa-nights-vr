@@ -1,0 +1,252 @@
+{
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
+  "errors": [],
+  "failed": [],
+  "checks": [
+    {
+      "name": "Stop ordering puts Room Mix right after Vocal Booth and before Rights Office",
+      "pass": true,
+      "detail": {
+        "stops": [
+          "doors",
+          "reception",
+          "hall",
+          "studio",
+          "booth",
+          "room-mix",
+          "rights",
+          "marketing",
+          "stage",
+          "show",
+          "couch"
+        ],
+        "studio": 3,
+        "booth": 4,
+        "roomMix": 5,
+        "rights": 6
+      }
+    },
+    {
+      "name": "Stop 4 (Control Room) keeps Room Mix inactive, spatial off, draw calls <= 100",
+      "pass": true,
+      "detail": {
+        "s": {
+          "stop": "studio",
+          "p": 0.33,
+          "calls": 100,
+          "triangles": 68058,
+          "points": 700,
+          "lines": 0,
+          "textures": 38,
+          "geometries": 140
+        },
+        "spatial": false,
+        "rmActive": false
+      }
+    },
+    {
+      "name": "Stop 6 (Room Mix) loads active with < 60 draw calls (Quest 2 budget)",
+      "pass": true,
+      "detail": {
+        "calls": 21,
+        "triangles": 3490
+      }
+    },
+    {
+      "name": "All 6 stem orbs render, pulse to live audio, and match HRTF PannerNode positions",
+      "pass": true,
+      "detail": {
+        "playing": true,
+        "pulsingCount": 4,
+        "pannersMatch": true,
+        "levels": [
+          [
+            "vocals",
+            0.1911,
+            1.069
+          ],
+          [
+            "drums",
+            0.0278,
+            1.01
+          ],
+          [
+            "bass",
+            0.0122,
+            1.004
+          ],
+          [
+            "guitar",
+            0.0166,
+            1.006
+          ],
+          [
+            "keys",
+            0,
+            1
+          ],
+          [
+            "other",
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "AudioListener tracks camera movement next to VOCALS and updates closest-stem + attenuation",
+      "pass": true,
+      "detail": {
+        "beforeListener": [
+          80,
+          1.600000023841858,
+          -60
+        ],
+        "afterListener": [
+          80.44999694824219,
+          1.600000023841858,
+          -61.349998474121094
+        ],
+        "closest": {
+          "id": "vocals",
+          "label": "VOCALS",
+          "distance": 1.186
+        },
+        "vocals": {
+          "d": 1.186,
+          "att": 1
+        },
+        "guitar": {
+          "d": 3.79,
+          "att": 0.205
+        }
+      }
+    },
+    {
+      "name": "Desktop WASD walking moves listener across the listening floor",
+      "pass": true,
+      "detail": {
+        "preWasdZ": -61.349998474121094,
+        "postWasdZ": -60.541080474853516
+      }
+    },
+    {
+      "name": "Moving VOCALS orb updates its 3D coordinates and PannerNode position",
+      "pass": true,
+      "detail": {
+        "pos": [
+          82.8,
+          1.65,
+          -62.9
+        ],
+        "pannerPos": [
+          82.8,
+          1.65,
+          -62.9
+        ]
+      }
+    },
+    {
+      "name": "RESET LAYOUT restores orb and PannerNode back to home circle",
+      "pass": true,
+      "detail": {
+        "pos": [
+          80,
+          1.28,
+          -62.4
+        ],
+        "home": [
+          80,
+          1.28,
+          -62.4
+        ],
+        "pannerPos": [
+          80,
+          1.28,
+          -62.4
+        ]
+      }
+    },
+    {
+      "name": "MUTE toggle mutes and unmutes the selected stem orb cleanly",
+      "pass": true,
+      "detail": {
+        "mutedState": {
+          "mute": true,
+          "gain": 0
+        },
+        "unmutedState": {
+          "mute": false,
+          "gain": 0.64
+        }
+      }
+    },
+    {
+      "name": "SPATIAL / FLAT A/B button toggles HRTF panners off and back on cleanly",
+      "pass": true,
+      "detail": {
+        "flat": false,
+        "spatialAgain": true
+      }
+    },
+    {
+      "name": "Leaving Room Mix for Stop 4 bypasses spatial routing and keeps draw calls <= 100",
+      "pass": true,
+      "detail": {
+        "s": {
+          "stop": "studio",
+          "p": 0.33,
+          "calls": 100,
+          "triangles": 68058,
+          "points": 700,
+          "lines": 0,
+          "textures": 44,
+          "geometries": 153
+        },
+        "spatial": false,
+        "playing": false,
+        "rmActive": false
+      }
+    },
+    {
+      "name": "Zero console/page errors and zero failed network requests",
+      "pass": true,
+      "detail": {
+        "errors": [],
+        "failed": []
+      }
+    }
+  ],
+  "perf": {
+    "stop4Before": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 100,
+      "triangles": 68058,
+      "points": 700,
+      "lines": 0,
+      "textures": 38,
+      "geometries": 140
+    },
+    "roomMix": {
+      "stop": "room-mix",
+      "p": 0.44,
+      "calls": 21,
+      "triangles": 3490,
+      "points": 700,
+      "lines": 0,
+      "textures": 44,
+      "geometries": 152
+    },
+    "stop4After": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 100,
+      "triangles": 68058,
+      "points": 700,
+      "lines": 0,
+      "textures": 44,
+      "geometries": 153
+    }
+  }
+}
