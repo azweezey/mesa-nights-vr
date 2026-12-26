@@ -1,0 +1,9 @@
+# Illuminated lounge pedestal lamp (metres, Z-up): walnut column, brass base ring, glowing amber shade.
+smooth(40)
+
+foot = cyl(0.19, 0.025, segs=40, z0=0) | bevel("top_rim", 0.006, segs=2) | mat("brass", color=(0.70, 0.54, 0.27), metallic=0.9, roughness=0.3)
+column = box(0.2, 0.2, 0.95, z0=0.025) | bevel("vertical", 0.03, segs=4) | mat("walnut", color=(0.27, 0.15, 0.08), roughness=0.4)
+inlay = box(0.206, 0.03, 0.012, z0=0.50) | mat("brass", color=(0.70, 0.54, 0.27), metallic=0.9, roughness=0.3)
+cap = box(0.23, 0.23, 0.02, z0=0.975) | bevel("all", 0.005, segs=1) | mat("brass", color=(0.70, 0.54, 0.27), metallic=0.9, roughness=0.3)
+shade = cyl(0.15, 0.26, segs=40, z0=0.995) | bevel("all", 0.01, segs=2) | mat("shade", color=(1.0, 0.86, 0.62), roughness=0.6, emissive=(1.0, 0.66, 0.32))
+lid = cyl(0.155, 0.012, segs=40, z0=1.255) | mat("brass", color=(0.70, 0.54, 0.27), metallic=0.9, roughness=0.3)

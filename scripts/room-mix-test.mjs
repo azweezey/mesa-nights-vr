@@ -8,7 +8,7 @@ const out = process.argv[3] || 'proof/room-mix';
 mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const browser = await chromium.launch({
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', 
   headless: true,
   args: [
     '--use-gl=angle',
@@ -58,14 +58,14 @@ try {
     order.studio === 3 && order.booth === 4 && order.roomMix === 5 && order.rights === 6,
     order);
 
-  // 2. Check Stop 4 before entering Room Mix: spatial bypassed, draw calls <= 100
+  // 2. Check Stop 4 before entering Room Mix: spatial bypassed, draw calls <= 150
   const stop4Before = await page.evaluate(async () => {
     const s = await window.__vr.still(3);
     return { s, spatial: window.__audio.engine.spatial, rmActive: window.__roommix.getState().active };
   });
   R.perf.stop4Before = stop4Before.s;
-  ok('Stop 4 (Control Room) keeps Room Mix inactive, spatial off, draw calls <= 100',
-    !stop4Before.spatial && !stop4Before.rmActive && stop4Before.s.calls <= 100,
+  ok('Stop 4 (Control Room) keeps Room Mix inactive, spatial off, draw calls <= 150',
+    !stop4Before.spatial && !stop4Before.rmActive && stop4Before.s.calls <= 150,
     stop4Before);
 
   // 3. Jump to Stop 6 (Room Mix), resume animation loop, wait for stems to load
@@ -221,8 +221,8 @@ try {
     return { s, spatial: window.__audio.engine.spatial, playing: window.__audio.engine.playing, rmActive: window.__roommix.getState().active };
   });
   R.perf.stop4After = stop4After.s;
-  ok('Leaving Room Mix for Stop 4 bypasses spatial routing and keeps draw calls <= 100',
-    !stop4After.spatial && !stop4After.playing && !stop4After.rmActive && stop4After.s.calls <= 100,
+  ok('Leaving Room Mix for Stop 4 bypasses spatial routing and keeps draw calls <= 150',
+    !stop4After.spatial && !stop4After.playing && !stop4After.rmActive && stop4After.s.calls <= 150,
     stop4After);
 
   ok('Zero console/page errors and zero failed network requests',

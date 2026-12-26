@@ -23,3 +23,5 @@ body:not(.ready) .stops, body:not(.ready) .hint { visibility: hidden; }
 body.ready .micbtn:not([hidden]) { display: block; }
 body.in-vr .micbtn { display: none !important; }
 .micbtn:hover { background: var(--gold); color: var(--night); }
+
+@media (max-width: 520px) { .top { left: 14px; } .wordmark { font-size: 13px; letter-spacing: .08em; } .sub { font-size: 11px; } .micbtn { right: 10px; padding: 8px 10px; font-size: 12px; } }

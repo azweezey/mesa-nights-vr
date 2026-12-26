@@ -1,0 +1,9 @@
+# Beveled walnut label console / credenza (metres, Z-up). Front faces -Y (-> +Z in three.js).
+# 1.8 m wide, 0.46 m deep, 0.78 m tall. Brass plinth + brass edge inlay.
+smooth(35)
+
+plinth = box(1.66, 0.36, 0.07, z0=0) | mat("brass", color=(0.62, 0.48, 0.24), metallic=0.9, roughness=0.32)
+body = box(1.8, 0.46, 0.66, z0=0.07) | bevel("vertical", 0.05, segs=4) | mat("walnut", color=(0.28, 0.16, 0.08), roughness=0.4)
+groove_a = box(1.81, 0.006, 0.006, at=(0, -0.23, 0), z0=0.29) | mat("brass", color=(0.62, 0.48, 0.24), metallic=0.9, roughness=0.32)
+groove_b = box(1.81, 0.006, 0.006, at=(0, -0.23, 0), z0=0.51) | mat("brass", color=(0.62, 0.48, 0.24), metallic=0.9, roughness=0.32)
+top = box(1.9, 0.52, 0.045, z0=0.73) | bevel("all", 0.012, segs=2) | mat("top", color=(0.10, 0.08, 0.07), metallic=0.05, roughness=0.2)

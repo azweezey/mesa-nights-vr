@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:4330/mesa-nights-vr/';
 const out = process.argv[3] ?? 'proof';
 fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const report = { url, errors: [], warnings: [], failed: [], stops: [], xr: null };
 async function run(stubXR) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

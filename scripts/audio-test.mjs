@@ -37,7 +37,7 @@ async function goStop(page, i) {
 const click = async (page, panel, id, fx, fy) => { const p = await page.evaluate(([a, b, c, d]) => window.__vr.ctlScreen(a, b, c, d), [panel, id, fx ?? 0.5, fy ?? 0.5]); await page.mouse.click(p.x, p.y); return p; };
 
 // ---------- mic allowed ----------
-let browser = await chromium.launch({ args: [...base, '--use-fake-ui-for-media-stream'] });
+let browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome',  args: [...base, '--use-fake-ui-for-media-stream'] });
 let page = await open(browser);
 ok('quest APIs deleted + polyfilled', await page.evaluate(() => window.__stripped && typeof CanvasRenderingContext2D.prototype.roundRect === 'function'));
 await goStop(page, 3);
@@ -113,7 +113,7 @@ R.song = await page.evaluate(() => window.__audio.engine.strips.map(s => s.def.l
 await browser.close();
 
 // ---------- mic denied ----------
-browser = await chromium.launch({ args: base });
+browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome',  args: base });
 // the exact error the Quest Browser throws when you tap Block on the mic prompt
 page = await open(browser, () => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')); });
 await goStop(page, 4);

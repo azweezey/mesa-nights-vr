@@ -5,3 +5,5 @@ private-audio/
 dist-local/
 *.wav
 proof/audio-local/
+
+props-src/preview/

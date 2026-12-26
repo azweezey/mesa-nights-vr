@@ -15,6 +15,7 @@ import { createStudioAudio } from './audio/studio';
 import { createLabWall } from './lab/wall';
 import { createRightsOffice } from './rights';
 import { createRoomMix } from './roommix';
+import { studioEnvironment, loadUpgrade } from './upgrade';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (id: string) => document.getElementById(id)!;
@@ -53,7 +54,14 @@ renderer.xr.setReferenceSpaceType('local-floor');
 renderer.xr.setFramebufferScaleFactor(0.9);
 renderer.xr.setFoveation(1);
 
+// visual upgrade: warm studio PMREM environment (amber softboxes + cool desert-night rim) for PBR floors and props
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(studioEnvironment(), 0.04).texture;
+pmrem.dispose();
+let upgrade: Awaited<ReturnType<typeof loadUpgrade>> | null = null;
 const scene = new THREE.Scene();
+scene.environment = envTex;
+scene.environmentIntensity = 0.9;
 scene.background = new THREE.Color('#050814');
 const fog = new THREE.FogExp2('#050814', 0.01); scene.fog = fog;
 const hemi = new THREE.HemisphereLight('#fff3e2', '#1a140f', 2.0); scene.add(hemi);
@@ -85,6 +93,7 @@ function buildRoom(i: number): Promise<void> {
     const r = await ROOMS[i].build(ctx);
     await nextFrame();
     optStats.push({ room: ROOMS[i].zone.name, ...optimizeRoom(g, r.update, { dropGodRays: ROOMS[i].zone.name === 'venue' }) });
+    upgrade?.decorate(g);
     scene.add(g); roomGroups[i] = g; roomUpdates[i] = r.update;
     g.visible = started && VISIBLE[STOPS[stop].id].includes(i);
     await nextFrame();
@@ -96,6 +105,8 @@ let started = false;
 
 async function boot() {
   setMobileAssets(false); // 1k diffuse textures (the only size shipped)
+  // visual upgrade: Sculta studio props (small files); if they fail to load the walk-through still runs
+  upgrade = await withTimeout(loadUpgrade(BASE), 20000, 'studio props').catch(e => { console.warn('visual upgrade props skipped', e); return null; });
   step('Loading cover art', 5);
   const [single, album, bree] = await Promise.all(['img/single_cover_512.jpg', 'img/album_release_512.jpg', 'img/bree_512.jpg'].map(s => loadImage(BASE + s)));
   covers = { single, album, bree };

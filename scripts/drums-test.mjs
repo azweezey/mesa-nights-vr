@@ -9,7 +9,7 @@ fs.mkdirSync(out, { recursive: true });
 const R = { url, errors: [], failed: [], checks: {} };
 const ok = (k, v, detail) => { R.checks[k] = { pass: !!v, ...(detail !== undefined ? { detail } : {}) }; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome',  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
 const page = await ctx.newPage();
 page.on('console', m => { if (m.type() === 'error') R.errors.push(m.text()); });

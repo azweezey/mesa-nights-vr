@@ -1,3 +1,16 @@
+
+## Visual upgrade (Dec 25 2026): studio lighting, surfaces and Sculta props
+
+Same kind of pass as the car showroom, tuned for a warm luxury recording studio and label.
+
+- **Reflections:** a procedural PMREM studio environment (warm amber softboxes and a cool desert-night rim) so metal, wood, glass and speakers pick up reflections.
+- **Surfaces:** procedural honed-stone floors in the lobby and hall, dark walnut floors in the control room, green room and Rights Office, warm acoustic slat walls in the Rights Office, and dark ceilings with warm recessed light coves.
+- **Contact shadows:** soft canvas-gradient shadow quads under desks, seating and prop bases. No real-time shadow maps.
+- **Sculta props** (`props-src/*.sculta`, exported to `public/models/`): studio monitor on a stand, framed gold-record panel with wood-slat sides, illuminated walnut lamp pedestal, beveled walnut label console. All props in a room are baked into one mesh (vertex colour, roughness, metalness and glow), so a room adds about 1 draw call for props, plus 1 for its shadows and 1 for its coves.
+- **Phone HUD:** the wordmark and mic button no longer overlap on narrow screens.
+- Music Lab Wall tools are unchanged: off by default, lazy-loaded, disposed when switched off.
+- Proof: `proof/upgrade-overview.png`, `proof/upgrade-studio.png`, `proof/upgrade-phone.png`, `proof/upgrade-room-mix.png`, `proof/upgrade-rights.png`.
+
 # Mesa Nights · label walk-through (VR)
 
 A WebXR (immersive-vr) version of Effects Lab's Mesa Nights label walk-through, built for Josh's **Meta Quest 2**.
