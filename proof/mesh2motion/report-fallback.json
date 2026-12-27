@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:4337/mesa-nights-vr/",
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
   "checks": [
     {
       "name": "Mesh2Motion .glb NOT fetched before entering the Rights Office (lazy load kept)",
@@ -32,7 +32,7 @@
       "detail": {
         "source": "mpfb-fallback",
         "mpfb": 1,
-        "m2mErr": "fetch for \"http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb\" responded with 404: Not Found",
+        "m2mErr": "fetch for \"https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb\" responded with 404: Not Found",
         "skinned": 8
       }
     },
@@ -55,7 +55,7 @@
         "morphTargetCount": 0,
         "boneCount": 0,
         "avatarSource": "",
-        "mesh2motionError": "fetch for \"http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb\" responded with 404: Not Found",
+        "mesh2motionError": "fetch for \"https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb\" responded with 404: Not Found",
         "mixerActive": false,
         "clips": [],
         "currentClip": "",
@@ -88,13 +88,13 @@
   ],
   "pageErrors": [],
   "failed": [
-    "404 http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
+    "404 https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
   ],
   "m2mRequests": [
-    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
+    "https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
   ],
   "mpfbRequests": [
-    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mpfb.glb"
+    "https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mpfb.glb"
   ],
   "perf": {
     "stop4Before": {

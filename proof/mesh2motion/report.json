@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:4337/mesa-nights-vr/",
+  "url": "https://azweezey.github.io/mesa-nights-vr/",
   "checks": [
     {
       "name": "Mesh2Motion .glb NOT fetched before entering the Rights Office (lazy load kept)",
@@ -72,8 +72,8 @@
           "greeting"
         ],
         "currentClip": "idle",
-        "mixerTime": 0.117,
-        "idleTime": 0.117,
+        "mixerTime": 0.133,
+        "idleTime": 0.133,
         "talkingTime": 0,
         "idleWeight": 1,
         "talkingWeight": 1,
@@ -89,10 +89,10 @@
       "name": "Idle animation time advances",
       "pass": true,
       "detail": {
-        "mixer0": 0.117,
-        "mixer1": 0.317,
-        "idle0": 0.117,
-        "idle1": 0.317
+        "mixer0": 0.133,
+        "mixer1": 0.383,
+        "idle0": 0.133,
+        "idle1": 0.383
       }
     },
     {
@@ -101,9 +101,11 @@
       "detail": {
         "samples": [
           0.7952,
-          0.7949,
-          0.7945,
-          0.7943
+          0.7951,
+          0.7948,
+          0.7944,
+          0.7942,
+          0.7939
         ]
       }
     },
@@ -134,15 +136,15 @@
           "greeting"
         ],
         "currentClip": "talking",
-        "mixerTime": 1.6,
-        "idleTime": 1.55,
-        "talkingTime": 0.433,
+        "mixerTime": 1.583,
+        "idleTime": 1.566,
+        "talkingTime": 0.4,
         "idleWeight": 0,
         "talkingWeight": 1,
         "idleRunning": false,
         "talkingRunning": true,
-        "handHeight": 1.0584,
-        "yaw": -0.606,
+        "handHeight": 1.0549,
+        "yaw": -0.605,
         "targetYaw": -0.61,
         "baseYaw": -0.52
       }
@@ -177,15 +179,15 @@
             "greeting"
           ],
           "currentClip": "talking",
-          "mixerTime": 1.6,
-          "idleTime": 1.55,
-          "talkingTime": 0.433,
+          "mixerTime": 1.583,
+          "idleTime": 1.566,
+          "talkingTime": 0.4,
           "idleWeight": 0,
           "talkingWeight": 1,
           "idleRunning": false,
           "talkingRunning": true,
-          "handHeight": 1.0584,
-          "yaw": -0.606,
+          "handHeight": 1.0549,
+          "yaw": -0.605,
           "targetYaw": -0.61,
           "baseYaw": -0.52
         }
@@ -218,13 +220,13 @@
           "greeting"
         ],
         "currentClip": "idle",
-        "mixerTime": 13.483,
+        "mixerTime": 13.533,
         "idleTime": 0.35,
-        "talkingTime": 1.441,
+        "talkingTime": 1.475,
         "idleWeight": 1,
         "talkingWeight": 0,
         "idleRunning": true,
-        "talkingRunning": true,
+        "talkingRunning": false,
         "handHeight": 0.7941,
         "yaw": -0.61,
         "targetYaw": -0.61,
@@ -345,8 +347,8 @@
   "pageErrors": [],
   "failed": [],
   "m2mRequests": [
-    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb",
-    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
+    "https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb",
+    "https://azweezey.github.io/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
   ],
   "mpfbRequests": [],
   "perf": {
