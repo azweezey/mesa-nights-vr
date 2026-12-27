@@ -1,0 +1,388 @@
+{
+  "url": "http://127.0.0.1:4337/mesa-nights-vr/",
+  "checks": [
+    {
+      "name": "Mesh2Motion .glb NOT fetched before entering the Rights Office (lazy load kept)",
+      "pass": true,
+      "detail": {
+        "req": 0
+      }
+    },
+    {
+      "name": "Stop 4 draw calls within Quest budget (<= 150)",
+      "pass": true,
+      "detail": {
+        "stop": "studio",
+        "p": 0.33,
+        "calls": 103,
+        "triangles": 75042,
+        "points": 700,
+        "lines": 0,
+        "textures": 39,
+        "geometries": 159
+      }
+    },
+    {
+      "name": "Rights Office visible",
+      "pass": true
+    },
+    {
+      "name": "Mesh2Motion rigged .glb loaded as the Rights Officer (source mesh2motion, no fallback)",
+      "pass": true,
+      "detail": {
+        "req": 1,
+        "mpfb": 0,
+        "source": "mesh2motion",
+        "err": "",
+        "loadErr": ""
+      }
+    },
+    {
+      "name": "Rigged: non-zero SkinnedMesh count and 60+ bones",
+      "pass": true,
+      "detail": {
+        "skinned": 1,
+        "bones": 66
+      }
+    },
+    {
+      "name": "AnimationMixer active with idle + talking clips, idle playing",
+      "pass": true,
+      "detail": {
+        "speaking": false,
+        "bubbleVisible": false,
+        "answer": "",
+        "prompt": "",
+        "jawOpen": 0,
+        "maxSpeechMorph": 0,
+        "activeViseme": "",
+        "blinkValue": 0,
+        "avatarLoaded": true,
+        "avatarLoading": false,
+        "avatarError": "",
+        "skinnedMeshCount": 1,
+        "morphTargetCount": 0,
+        "boneCount": 66,
+        "avatarSource": "mesh2motion",
+        "mesh2motionError": "",
+        "mixerActive": true,
+        "clips": [
+          "idle",
+          "talking",
+          "greeting"
+        ],
+        "currentClip": "idle",
+        "mixerTime": 0.117,
+        "idleTime": 0.117,
+        "talkingTime": 0,
+        "idleWeight": 1,
+        "talkingWeight": 1,
+        "idleRunning": true,
+        "talkingRunning": false,
+        "handHeight": 0.7952,
+        "yaw": -0.52,
+        "targetYaw": -0.52,
+        "baseYaw": -0.52
+      }
+    },
+    {
+      "name": "Idle animation time advances",
+      "pass": true,
+      "detail": {
+        "mixer0": 0.117,
+        "mixer1": 0.317,
+        "idle0": 0.117,
+        "idle1": 0.317
+      }
+    },
+    {
+      "name": "Skeleton moves between frames (left hand height changes)",
+      "pass": true,
+      "detail": {
+        "samples": [
+          0.7952,
+          0.7949,
+          0.7945,
+          0.7943
+        ]
+      }
+    },
+    {
+      "name": "Quick-ask opens the speech bubble",
+      "pass": true,
+      "detail": {
+        "speaking": true,
+        "bubbleVisible": true,
+        "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
+        "prompt": "FLAG GAPS",
+        "jawOpen": 0,
+        "maxSpeechMorph": 0,
+        "activeViseme": "viseme_E",
+        "blinkValue": 0,
+        "avatarLoaded": true,
+        "avatarLoading": false,
+        "avatarError": "",
+        "skinnedMeshCount": 1,
+        "morphTargetCount": 0,
+        "boneCount": 66,
+        "avatarSource": "mesh2motion",
+        "mesh2motionError": "",
+        "mixerActive": true,
+        "clips": [
+          "idle",
+          "talking",
+          "greeting"
+        ],
+        "currentClip": "talking",
+        "mixerTime": 1.6,
+        "idleTime": 1.55,
+        "talkingTime": 0.433,
+        "idleWeight": 0,
+        "talkingWeight": 1,
+        "idleRunning": false,
+        "talkingRunning": true,
+        "handHeight": 1.0584,
+        "yaw": -0.606,
+        "targetYaw": -0.61,
+        "baseYaw": -0.52
+      }
+    },
+    {
+      "name": "Speaking crossfades to the Mesh2Motion talking clip and it advances",
+      "pass": true,
+      "detail": {
+        "sawTalking": true,
+        "talkAdvance": true,
+        "speaking": {
+          "speaking": true,
+          "bubbleVisible": true,
+          "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
+          "prompt": "FLAG GAPS",
+          "jawOpen": 0,
+          "maxSpeechMorph": 0,
+          "activeViseme": "viseme_E",
+          "blinkValue": 0,
+          "avatarLoaded": true,
+          "avatarLoading": false,
+          "avatarError": "",
+          "skinnedMeshCount": 1,
+          "morphTargetCount": 0,
+          "boneCount": 66,
+          "avatarSource": "mesh2motion",
+          "mesh2motionError": "",
+          "mixerActive": true,
+          "clips": [
+            "idle",
+            "talking",
+            "greeting"
+          ],
+          "currentClip": "talking",
+          "mixerTime": 1.6,
+          "idleTime": 1.55,
+          "talkingTime": 0.433,
+          "idleWeight": 0,
+          "talkingWeight": 1,
+          "idleRunning": false,
+          "talkingRunning": true,
+          "handHeight": 1.0584,
+          "yaw": -0.606,
+          "targetYaw": -0.61,
+          "baseYaw": -0.52
+        }
+      }
+    },
+    {
+      "name": "After speaking, blends back to idle (talking weight ~0)",
+      "pass": true,
+      "detail": {
+        "speaking": false,
+        "bubbleVisible": true,
+        "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
+        "prompt": "FLAG GAPS",
+        "jawOpen": 0,
+        "maxSpeechMorph": 0,
+        "activeViseme": "",
+        "blinkValue": 0,
+        "avatarLoaded": true,
+        "avatarLoading": false,
+        "avatarError": "",
+        "skinnedMeshCount": 1,
+        "morphTargetCount": 0,
+        "boneCount": 66,
+        "avatarSource": "mesh2motion",
+        "mesh2motionError": "",
+        "mixerActive": true,
+        "clips": [
+          "idle",
+          "talking",
+          "greeting"
+        ],
+        "currentClip": "idle",
+        "mixerTime": 13.483,
+        "idleTime": 0.35,
+        "talkingTime": 1.441,
+        "idleWeight": 1,
+        "talkingWeight": 0,
+        "idleRunning": true,
+        "talkingRunning": true,
+        "handHeight": 0.7941,
+        "yaw": -0.61,
+        "targetYaw": -0.61,
+        "baseYaw": -0.52
+      }
+    },
+    {
+      "name": "Leaving the Rights Office unloads the avatar and mixer, and frees its GPU geometry + textures",
+      "pass": true,
+      "detail": {
+        "loaded": {
+          "calls": 23,
+          "triangles": 21859,
+          "geometries": 178,
+          "textures": 47
+        },
+        "afterLeave": {
+          "stop": "studio",
+          "p": 0.33,
+          "calls": 103,
+          "triangles": 75042,
+          "points": 700,
+          "lines": 0,
+          "textures": 45,
+          "geometries": 177
+        },
+        "n": {
+          "speaking": false,
+          "bubbleVisible": false,
+          "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
+          "prompt": "FLAG GAPS",
+          "jawOpen": 0,
+          "maxSpeechMorph": 0,
+          "activeViseme": "",
+          "blinkValue": 0,
+          "avatarLoaded": false,
+          "avatarLoading": false,
+          "avatarError": "",
+          "skinnedMeshCount": 0,
+          "morphTargetCount": 0,
+          "boneCount": 0,
+          "avatarSource": "",
+          "mesh2motionError": "",
+          "mixerActive": false,
+          "clips": [],
+          "currentClip": "",
+          "mixerTime": 0,
+          "idleTime": 0,
+          "talkingTime": 0,
+          "idleWeight": 0,
+          "talkingWeight": 0,
+          "idleRunning": false,
+          "talkingRunning": false,
+          "handHeight": 0,
+          "yaw": -0.61,
+          "targetYaw": -0.61,
+          "baseYaw": -0.52
+        }
+      }
+    },
+    {
+      "name": "Re-entering the Rights Office reloads the Mesh2Motion avatar with mixer",
+      "pass": true,
+      "detail": {
+        "speaking": false,
+        "bubbleVisible": false,
+        "answer": "20 of 20 tracks have open gaps: 19 with MLC pending, 1 with BMI pending, 1 missing BMI, 5 with open splits notes, and 20 without confirmed Content ID. Examples: Mesa Nights, @ 2AM, Vibe & Chill, In My Head.",
+        "prompt": "FLAG GAPS",
+        "jawOpen": 0,
+        "maxSpeechMorph": 0,
+        "activeViseme": "",
+        "blinkValue": 0,
+        "avatarLoaded": true,
+        "avatarLoading": false,
+        "avatarError": "",
+        "skinnedMeshCount": 1,
+        "morphTargetCount": 0,
+        "boneCount": 66,
+        "avatarSource": "mesh2motion",
+        "mesh2motionError": "",
+        "mixerActive": true,
+        "clips": [
+          "idle",
+          "talking",
+          "greeting"
+        ],
+        "currentClip": "idle",
+        "mixerTime": 0.1,
+        "idleTime": 0.1,
+        "talkingTime": 0,
+        "idleWeight": 1,
+        "talkingWeight": 1,
+        "idleRunning": true,
+        "talkingRunning": false,
+        "handHeight": 0.7952,
+        "yaw": -0.61,
+        "targetYaw": -0.61,
+        "baseYaw": -0.52
+      }
+    },
+    {
+      "name": "0 console errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 page errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "0 failed requests / HTTP >= 400",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failed": [],
+  "m2mRequests": [
+    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb",
+    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
+  ],
+  "mpfbRequests": [],
+  "perf": {
+    "stop4Before": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 103,
+      "triangles": 75042,
+      "points": 700,
+      "lines": 0,
+      "textures": 39,
+      "geometries": 159
+    },
+    "stop6": {
+      "calls": 23,
+      "triangles": 21859,
+      "geometries": 177,
+      "textures": 46
+    },
+    "stop6After": {
+      "calls": 23,
+      "triangles": 21859,
+      "geometries": 178,
+      "textures": 47
+    },
+    "stop4After": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 103,
+      "triangles": 75042,
+      "points": 700,
+      "lines": 0,
+      "textures": 45,
+      "geometries": 177
+    }
+  },
+  "passed": 16,
+  "total": 16
+}

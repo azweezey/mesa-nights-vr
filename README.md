@@ -1,3 +1,18 @@
+## Rights Officer: Mesh2Motion rigged animated human (Dec 27 2026)
+
+The Rights Officer in the Rights Office (stop `07 / 11 · Rights Office`) is now a genuine Mesh2Motion CC0 rigged human, driven by a three.js `AnimationMixer`. Other rooms and NPCs are unchanged until Josh confirms how it looks in the headset.
+
+- **Asset:** `public/avatars/rights-officer-mesh2motion.glb` (297 KB, meshopt-compressed, 1 skinned mesh, 13,757 triangles, 66 joints, 1 material, one 499x500 palette texture).
+- **Source (CC0 1.0):** [Mesh2Motion/mesh2motion-app](https://github.com/Mesh2Motion/mesh2motion-app) at commit `342da14`, files `static/assets/human/model.glb` (Mesh2Motion's base wooden artist-mannequin human), `static/assets/human/animations/idle-subtle.glb`, `static/assets/human/animations/idle-talking.glb`, and `static/assets/human/animations/greeting.glb`. The app repo's `LICENSE-CC0.MD` says "All 3d models, blend files, rigs, animations" are CC0 1.0; its code is MIT (`LICENSE-MIT.MD`). The sibling source repo [Mesh2Motion/mesh2motion-assets](https://github.com/Mesh2Motion/mesh2motion-assets) is CC0-1.0. The realistic-looking Mesh2Motion variations (Sintel, Sophia, Jay) come from `3d-models/CC-SA/` and were deliberately not used.
+- **Build:** `node scripts/build-mesh2motion-avatar.mjs` merges the clips into the model as `idle` (2.54 s), `talking` (3.63 s) and `greeting` (4.92 s, bundled but not played yet), drops constant scale tracks, and meshopt-compresses without quantizing animation rotations.
+- **Behavior:** normalized to 1.68 m, feet on the Rights Office floor, behind the desk facing the visitor. `idle` loops. When a quick-ask answer starts, it crossfades (0.35 s) to `talking`; when the answer finishes it blends back to `idle`. Mixer updates use dt clamped to 0.05 s.
+- **Lazy load / dispose:** still loaded only when entering the Rights Office and disposed on leaving (geometries, materials, textures, skeleton bone texture, mixer cache).
+- **Fallback:** if the Mesh2Motion file fails to load, the previous CC0 MPFB avatar (`rights-officer-mpfb.glb`) loads instead. The mannequin has no facial morph targets, so the old viseme lip-sync only applies to that fallback.
+- **Performance:** Rights Office renders in 23 draw calls with the new officer (was about 21 with the MPFB avatar, which had 8 skinned meshes and ~84k triangles). Stop 4 stays at 103.
+- **Test:** `node scripts/mesh2motion-test.mjs <url> proof/mesh2motion` (add `--fallback` to block the Mesh2Motion file and check the fallback).
+- **Proof:** `proof/mesh2motion/`.
+- **Next:** Josh checks the look, facing, and frame rate in the Quest 3 / Quest 2 headset. If he likes it, roll the same rig out to other label NPCs, and optionally play the bundled `greeting` wave on arrival.
+
 
 ## Visual upgrade (Dec 25 2026): studio lighting, surfaces and Sculta props
 
@@ -197,7 +212,7 @@ Source of the rooms: copied from /workspace/effects-lab/sites/mesa-nights-label 
 
 ## Credits
 Copy and cover art: mesanights.vip (Mesa Nights Productions). 3D textures, lighting and furniture: Poly Haven (CC0).
-People: Quaternius (CC0). Fonts: Cinzel, Playfair Display, Outfit (SIL OFL). Original scene: Effects Lab.
+People: Quaternius (CC0). Rights Officer: Mesh2Motion (CC0). Fonts: Cinzel, Playfair Display, Outfit (SIL OFL). Original scene: Effects Lab.
 
 ## Status / what's next
 - Only checked in a headless browser so far. **Not yet tried in the headset**: comfort, readability of the cards, frame rate, controller and hand input are unverified until Josh tries it.

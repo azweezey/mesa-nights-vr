@@ -1,0 +1,119 @@
+{
+  "url": "http://127.0.0.1:4337/mesa-nights-vr/",
+  "checks": [
+    {
+      "name": "Mesh2Motion .glb NOT fetched before entering the Rights Office (lazy load kept)",
+      "pass": true,
+      "detail": {
+        "req": 0
+      }
+    },
+    {
+      "name": "Stop 4 draw calls within Quest budget (<= 150)",
+      "pass": true,
+      "detail": {
+        "stop": "studio",
+        "p": 0.33,
+        "calls": 103,
+        "triangles": 75042,
+        "points": 700,
+        "lines": 0,
+        "textures": 39,
+        "geometries": 159
+      }
+    },
+    {
+      "name": "Rights Office visible",
+      "pass": true
+    },
+    {
+      "name": "FALLBACK: when the Mesh2Motion .glb fails (404), the previous MPFB avatar loads instead",
+      "pass": true,
+      "detail": {
+        "source": "mpfb-fallback",
+        "mpfb": 1,
+        "m2mErr": "fetch for \"http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb\" responded with 404: Not Found",
+        "skinned": 8
+      }
+    },
+    {
+      "name": "FALLBACK: leaving unloads the fallback avatar",
+      "pass": true,
+      "detail": {
+        "speaking": false,
+        "bubbleVisible": false,
+        "answer": "",
+        "prompt": "",
+        "jawOpen": 0,
+        "maxSpeechMorph": 0,
+        "activeViseme": "",
+        "blinkValue": 0,
+        "avatarLoaded": false,
+        "avatarLoading": false,
+        "avatarError": "",
+        "skinnedMeshCount": 0,
+        "morphTargetCount": 0,
+        "boneCount": 0,
+        "avatarSource": "",
+        "mesh2motionError": "fetch for \"http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb\" responded with 404: Not Found",
+        "mixerActive": false,
+        "clips": [],
+        "currentClip": "",
+        "mixerTime": 0,
+        "idleTime": 0,
+        "talkingTime": 0,
+        "idleWeight": 0,
+        "talkingWeight": 0,
+        "idleRunning": false,
+        "talkingRunning": false,
+        "handHeight": 0,
+        "yaw": -0.52,
+        "targetYaw": -0.52,
+        "baseYaw": -0.52
+      }
+    },
+    {
+      "name": "FALLBACK: 0 page errors and no console errors other than the browser-generated 404 log for the blocked .glb",
+      "pass": true,
+      "detail": {
+        "c": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "p": []
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": [],
+  "failed": [
+    "404 http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
+  ],
+  "m2mRequests": [
+    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mesh2motion.glb"
+  ],
+  "mpfbRequests": [
+    "http://127.0.0.1:4337/mesa-nights-vr/avatars/rights-officer-mpfb.glb"
+  ],
+  "perf": {
+    "stop4Before": {
+      "stop": "studio",
+      "p": 0.33,
+      "calls": 103,
+      "triangles": 75042,
+      "points": 700,
+      "lines": 0,
+      "textures": 39,
+      "geometries": 159
+    },
+    "stop6": {
+      "calls": 30,
+      "triangles": 91788,
+      "geometries": 184,
+      "textures": 65
+    }
+  },
+  "passed": 6,
+  "total": 6
+}

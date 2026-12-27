@@ -1,10 +1,16 @@
-// Realistic CC0 rigged human Rights Officer NPC (Blender + MPFB/MakeHuman, mpfb.glb).
+// Rights Officer NPC.
+// Primary: Mesh2Motion CC0 rigged human mannequin (rights-officer-mesh2motion.glb, 66-joint rig,
+// clips 'idle' + 'talking' + 'greeting') driven by THREE.AnimationMixer: idle loops, crossfades to
+// talking while the officer speaks, blends back to idle afterwards.
+// Fallback: the previous CC0 MPFB/MakeHuman avatar (rights-officer-mpfb.glb) if Mesh2Motion fails.
 // Lazy-loads GLTFLoader + MeshoptDecoder + .glb ONLY when entering Stop 6 ('rights')
-// and disposes all geometries, materials, textures, and skeleton boneTextures on leaving Stop 6.
+// and disposes all geometries, materials, textures, skeleton boneTextures, and mixer caches on leaving Stop 6.
 import * as THREE from 'three';
 import { Panel, rr, txt, GOLD, CREAM } from '../audio/panel';
 
-const AVATAR_URL = import.meta.env.BASE_URL + 'avatars/rights-officer-mpfb.glb';
+const MESH2MOTION_URL = import.meta.env.BASE_URL + 'avatars/rights-officer-mesh2motion.glb';
+const MPFB_FALLBACK_URL = import.meta.env.BASE_URL + 'avatars/rights-officer-mpfb.glb';
+const FADE_SEC = 0.35;
 
 interface VisemeFrame {
   viseme: string;
@@ -81,6 +87,8 @@ function wrapLines(g: CanvasRenderingContext2D, text: string, maxW: number): str
   return lines;
 }
 
+const tmpV = new THREE.Vector3();
+
 const ALL_VISEMES = [
   'viseme_PP', 'viseme_FF', 'viseme_TH', 'viseme_DD', 'viseme_kk', 'viseme_CH',
   'viseme_SS', 'viseme_nn', 'viseme_RR', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O', 'viseme_U',
@@ -134,6 +142,15 @@ export class RightsOfficerNPC {
   private loading = false;
   private loaded = false;
   private loadError = '';
+
+  // Mesh2Motion skeletal animation
+  private avatarSource: '' | 'mesh2motion' | 'mpfb-fallback' = '';
+  private mixer: THREE.AnimationMixer | null = null;
+  private idleAction: THREE.AnimationAction | null = null;
+  private talkAction: THREE.AnimationAction | null = null;
+  private clipNames: string[] = [];
+  private currentClip: '' | 'idle' | 'talking' = '';
+  private mesh2motionError = '';
   private skinnedMeshCount = 0;
   private morphTargetCount = 0;
 
@@ -175,6 +192,7 @@ export class RightsOfficerNPC {
     const token = ++this.loadToken;
     this.loading = true;
     this.loadError = '';
+    this.mesh2motionError = '';
     try {
       const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
         import('three/examples/jsm/loaders/GLTFLoader.js'),
@@ -183,10 +201,24 @@ export class RightsOfficerNPC {
       if (token !== this.loadToken) return;
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.loadAsync(AVATAR_URL);
-      if (token !== this.loadToken) {
-        disposeAvatarTree(gltf.scene);
-        return;
+
+      let gltf: Awaited<ReturnType<typeof loader.loadAsync>> | null = null;
+      try {
+        const g = await loader.loadAsync(MESH2MOTION_URL);
+        if (token !== this.loadToken) { disposeAvatarTree(g.scene); return; }
+        const hasIdle = g.animations.some(a => a.name === 'idle');
+        if (!hasIdle) { disposeAvatarTree(g.scene); throw new Error('Mesh2Motion .glb has no idle clip'); }
+        gltf = g;
+        this.avatarSource = 'mesh2motion';
+      } catch (err) {
+        this.mesh2motionError = String((err as Error)?.message ?? err);
+        console.warn('Mesh2Motion Rights Officer failed, falling back to MPFB avatar:', this.mesh2motionError);
+      }
+      if (!gltf) {
+        const g = await loader.loadAsync(MPFB_FALLBACK_URL);
+        if (token !== this.loadToken) { disposeAvatarTree(g.scene); return; }
+        gltf = g;
+        this.avatarSource = 'mpfb-fallback';
       }
 
       const root = gltf.scene;
@@ -239,7 +271,24 @@ export class RightsOfficerNPC {
       this.morphTargetCount = uniqueTargets.size;
       this.avatarRoot = root;
       this.body.add(root);
-      this.applyRelaxedDeskPose(0);
+
+      if (this.avatarSource === 'mesh2motion') {
+        this.clipNames = gltf.animations.map(a => a.name);
+        this.mixer = new THREE.AnimationMixer(root);
+        const idle = THREE.AnimationClip.findByName(gltf.animations, 'idle')!;
+        this.idleAction = this.mixer.clipAction(idle);
+        this.idleAction.setLoop(THREE.LoopRepeat, Infinity);
+        this.idleAction.play();
+        const talk = THREE.AnimationClip.findByName(gltf.animations, 'talking');
+        if (talk) {
+          this.talkAction = this.mixer.clipAction(talk);
+          this.talkAction.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        this.currentClip = 'idle';
+        this.mixer.update(0);
+      } else {
+        this.applyRelaxedDeskPose(0);
+      }
       this.loaded = true;
     } catch (err) {
       this.loadError = String((err as Error)?.message ?? err);
@@ -249,11 +298,40 @@ export class RightsOfficerNPC {
     }
   }
 
+  private clearMixer() {
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      if (this.avatarRoot) this.mixer.uncacheRoot(this.avatarRoot);
+    }
+    this.mixer = null;
+    this.idleAction = null;
+    this.talkAction = null;
+    this.clipNames = [];
+    this.currentClip = '';
+  }
+
+  // Crossfade idle <-> talking (talking only while the officer is speaking)
+  private updateClips() {
+    if (!this.mixer || !this.idleAction) return;
+    const want: 'idle' | 'talking' = this.speaking && this.talkAction ? 'talking' : 'idle';
+    if (want === this.currentClip) return;
+    const next = want === 'talking' ? this.talkAction! : this.idleAction;
+    const prev = want === 'talking' ? this.idleAction : this.talkAction;
+    next.reset();
+    next.enabled = true;
+    next.setEffectiveWeight(1);
+    next.play();
+    if (prev) next.crossFadeFrom(prev, FADE_SEC, false);
+    this.currentClip = want;
+  }
+
   unload() {
     this.loadToken++;
     this.stop();
     this.loading = false;
     this.loaded = false;
+    this.clearMixer();
+    this.avatarSource = '';
     if (this.avatarRoot) {
       disposeAvatarTree(this.avatarRoot);
       this.avatarRoot = null;
@@ -425,7 +503,10 @@ export class RightsOfficerNPC {
     }
 
     this.activeViseme = targetViseme;
-    if (this.loaded) {
+    if (this.mixer) {
+      this.updateClips();
+      this.mixer.update(Math.min(Math.max(dt, 0), 0.05));
+    } else if (this.loaded) {
       this.applyRelaxedDeskPose(now);
       this.jawOpen = this.applyMorph('jawOpen', targetJaw, dt, 22);
       this.applyMorph('mouthFunnel', targetFunnel, dt, 20);
@@ -450,6 +531,14 @@ export class RightsOfficerNPC {
     }
   }
 
+  // World height of the left hand bone: changes as the skeletal clips play (proof that frames advance)
+  private handHeight(): number {
+    const b = this.bones.get('hand_l')?.bone;
+    if (!b) return 0;
+    b.getWorldPosition(tmpV);
+    return +tmpV.y.toFixed(4);
+  }
+
   get state() {
     let maxMorph = 0;
     for (const [k, v] of this.morphWeights.entries()) {
@@ -472,6 +561,19 @@ export class RightsOfficerNPC {
       skinnedMeshCount: this.skinnedMeshCount,
       morphTargetCount: this.morphTargetCount,
       boneCount: this.bones.size,
+      avatarSource: this.avatarSource,
+      mesh2motionError: this.mesh2motionError,
+      mixerActive: !!this.mixer,
+      clips: this.clipNames.slice(),
+      currentClip: this.currentClip,
+      mixerTime: this.mixer ? +this.mixer.time.toFixed(3) : 0,
+      idleTime: this.idleAction ? +this.idleAction.time.toFixed(3) : 0,
+      talkingTime: this.talkAction ? +this.talkAction.time.toFixed(3) : 0,
+      idleWeight: this.idleAction ? +this.idleAction.getEffectiveWeight().toFixed(3) : 0,
+      talkingWeight: this.talkAction ? +this.talkAction.getEffectiveWeight().toFixed(3) : 0,
+      idleRunning: !!this.idleAction && this.idleAction.isRunning(),
+      talkingRunning: !!this.talkAction && this.talkAction.isRunning(),
+      handHeight: this.handHeight(),
       yaw: +this.body.rotation.y.toFixed(3),
       targetYaw: +this.targetYaw.toFixed(3),
       baseYaw: +this.baseYaw.toFixed(3),
